@@ -295,6 +295,16 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796382710570
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796386803720
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796387158301
       }
     ],
     "8.1 Add `happy-dom` as a pinned development-only dependency for the Ghost test file's DOM environment; keep the default Vitest environment as Node and keep library imports DOM-safe.": [
@@ -458,6 +468,25 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796386764112
+      }
+    ],
+    "7. Add verified slowed GIF versions": [
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796387158486
+      }
+    ],
+    "7.2 Extend `tests/media.test.ts` with Properties 11 and 12.": [
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796387176369
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796387417439
       }
     ]
   }

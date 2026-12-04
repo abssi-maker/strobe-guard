@@ -102,11 +102,11 @@ Requirement 4 is deliberately not implemented by Tasks 1-9. `tests/combined.prop
     - Replace `fetch` and `XMLHttpRequest` with throwing spies during checks; cover unsupported MIME, undecodable data, empty frames, and decoder-resource cleanup.
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 10.2_
 
-- [ ] 7. Add verified slowed GIF versions
-  - [~] 7.1 Extend `src/media.ts` with the deterministic duration-rewrite stage. Parse GIF blocks, change/insert only GCE delays, preserve image descriptors, palettes, LZW data, frame count, order, and content, and retry with increasing factors up to the GIF duration cap. Skip slowdown when counters pass or the area exception applies. Every candidate returned as `slowedVersion` must first be re-decoded and re-measured; never return an unverified or still-over-limit blob. Return the source report alongside a verified slowed blob and throw `MediaSlowdownError` if no verified result is possible.
+- [x] 7. Add verified slowed GIF versions
+  - [x] 7.1 Extend `src/media.ts` with the deterministic duration-rewrite stage. Parse GIF blocks, change/insert only GCE delays, preserve image descriptors, palettes, LZW data, frame count, order, and content, and retry with increasing factors up to the GIF duration cap. Skip slowdown when counters pass or the area exception applies. Every candidate returned as `slowedVersion` must first be re-decoded and re-measured; never return an unverified or still-over-limit blob. Return the source report alongside a verified slowed blob and throw `MediaSlowdownError` if no verified result is possible.
     - Verify: non-GCE bytes remain intact; a report-only result carries no frame-preservation claim.
     - _Requirements: 6.1, 6.2, 6.3_
-  - [ ]* 7.2 Extend `tests/media.test.ts` with Properties 11 and 12.
+  - [x]* 7.2 Extend `tests/media.test.ts` with Properties 11 and 12.
     - **Property 11: A returned slowed version passes and preserves every frame.** Generate over-limit GIFs for which the area exception does not apply and assert a `slowedVersion` is returned. Conditional on `slowed_version_returned`, re-decode the blob and assert source frame count, order, pixels, durations each greater than or equal to source with at least one strictly greater, and a measured report within the limits or area exception. Do not apply these guarantees to report-only results.
     - **Validates: Requirements 6.1, 6.2**
     - **Property 12: Within-limit media has no slowed version.** For GIFs already within limits or covered by the area exception, assert `slowedVersion` is omitted.

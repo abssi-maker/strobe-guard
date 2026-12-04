@@ -1,4 +1,5 @@
 import fc from 'fast-check';
+import { decompressFrames, parseGIF } from 'gifuct-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   MediaDecodeError,
@@ -10,6 +11,7 @@ import { type MeterReport } from '../src/meter';
 import {
   FIXTURE_PALETTE,
   FakeVideoFrame,
+  type GifFrameSpec,
   type KnownGif,
   type RgbColor,
   createKnownGif,
@@ -18,7 +20,11 @@ import {
   knownGifSamples,
   solidIndices,
 } from './gifFixtures';
-import { type ReferenceReport, referenceReport } from './referenceMeter';
+import {
+  type ReferenceReport,
+  type ReferenceSample,
+  referenceReport,
+} from './referenceMeter';
 
 const MAX_DIMENSION = 16;
 const MAX_FRAMES = 8;
@@ -53,6 +59,22 @@ const PALETTES: readonly (readonly RgbColor[])[] = [
   ],
 ];
 
+/** Full-frame black/white palette used by the slowdown generators. */
+const OVER_LIMIT_PALETTE: readonly RgbColor[] = [
+  [0, 0, 0],
+  [255, 255, 255],
+];
+
+/**
+ * At 32 x 32 the scaled WCAG reference rectangle is about 113.78 px. A
+ * 10 x 11 region is 110 px: large enough to move mean relative luminance by
+ * at least 0.10, yet small enough to stay inside the area exception.
+ */
+const AREA_EXCEPTION_CANVAS_WIDTH = 32;
+const AREA_EXCEPTION_CANVAS_HEIGHT = 32;
+const AREA_EXCEPTION_REGION_WIDTH = 10;
+const AREA_EXCEPTION_REGION_HEIGHT = 11;
+
 /** Minimal GIF89a logical screen with no image frames. */
 const EMPTY_GIF_BYTES = new Uint8Array([
   0x47, 0x49, 0x46, 0x38, 0x39, 0x61, // "GIF89a"
@@ -78,6 +100,7 @@ interface CapturedSample {
 const engineCapture = vi.hoisted(() => ({
   active: false,
   samples: [] as CapturedSample[],
+  engineCount: 0,
 }));
 
 vi.mock('../src/meter', async (importOriginal) => {
@@ -86,6 +109,7 @@ vi.mock('../src/meter', async (importOriginal) => {
   return {
     ...actual,
     createMeterEngine(width: number, height: number) {
+      engineCapture.engineCount += 1;
       const engine = actual.createMeterEngine(width, height);
 
       return {
@@ -338,6 +362,167 @@ async function captureDecode(
   }
 }
 
+interface CapturedDecode {
+  readonly samples: readonly CapturedSample[];
+  readonly report: MeterReport;
+}
+
+/**
+ * Runs `checkMedia` through the fallback decoder and captures the exact
+ * frames and report the meter saw. Used to inspect a returned slowed blob
+ * without trusting the slowdown calculation.
+ */
+async function captureFallbackDecode(file: Blob): Promise<CapturedDecode> {
+  engineCapture.samples = [];
+  engineCapture.active = true;
+
+  const previousDecoder = globalScope.ImageDecoder;
+  if (previousDecoder !== undefined) {
+    delete globalScope.ImageDecoder;
+  }
+
+  try {
+    const { report } = await checkMedia(file);
+
+    return {
+      samples: engineCapture.samples.map((sample) => ({
+        rgba: new Uint8ClampedArray(sample.rgba),
+        width: sample.width,
+        height: sample.height,
+        timestampMs: sample.timestampMs,
+      })),
+      report,
+    };
+  } finally {
+    engineCapture.active = false;
+    if (previousDecoder !== undefined) {
+      globalScope.ImageDecoder = previousDecoder;
+    }
+  }
+}
+
+/** Reads the decoder-normalised frame durations from a GIF blob. */
+async function decodedFrameDurations(file: Blob): Promise<readonly number[]> {
+  const bytes = await file.arrayBuffer();
+  return decompressFrames(parseGIF(bytes), true).map((frame) => frame.delay);
+}
+
+function toReferenceSamples(
+  samples: readonly CapturedSample[],
+): ReferenceSample[] {
+  return samples.map((sample) => ({
+    frame: {
+      width: sample.width,
+      height: sample.height,
+      data: sample.rgba,
+    },
+    timestampMs: sample.timestampMs,
+  }));
+}
+
+/** The shared pass rule, restated independently of the implementation. */
+function passesLimits(report: MeterReport | ReferenceReport): boolean {
+  return (
+    (report.maxGeneralPerSecond <= 3 && report.maxRedPerSecond <= 3) ||
+    !report.areaExceeded
+  );
+}
+
+/** Counts meter-engine constructions while an operation runs. */
+async function countEnginesDuring(
+  operation: () => Promise<MediaCheckResult>,
+): Promise<{
+  readonly result: MediaCheckResult;
+  readonly engineCount: number;
+}> {
+  engineCapture.engineCount = 0;
+
+  try {
+    const result = await operation();
+    return { result, engineCount: engineCapture.engineCount };
+  } finally {
+    engineCapture.engineCount = 0;
+  }
+}
+
+function alternatingFrames(
+  width: number,
+  height: number,
+  frameCount: number,
+  durationMs: number,
+): GifFrameSpec[] {
+  return Array.from({ length: frameCount }, (_, index) => ({
+    indices: solidIndices(width, height, index % 2 === 0 ? 0 : 1),
+    durationMs,
+  }));
+}
+
+function areaExceptionFrames(
+  frameCount: number,
+  durationMs: number,
+): GifFrameSpec[] {
+  return Array.from({ length: frameCount }, (_, index) => ({
+    indices: renderContent(
+      {
+        kind: 'region',
+        background: 0,
+        color: index % 2 === 0 ? 0 : 1,
+        x: 0,
+        y: 0,
+        width: AREA_EXCEPTION_REGION_WIDTH,
+        height: AREA_EXCEPTION_REGION_HEIGHT,
+      },
+      AREA_EXCEPTION_CANVAS_WIDTH,
+      AREA_EXCEPTION_CANVAS_HEIGHT,
+    ),
+    durationMs,
+  }));
+}
+
+/**
+ * Full-frame black/white alternation: 9-12 frames produce at least four
+ * general flashes in a rolling second, and every flashing pixel is part of
+ * the full frame, so the area exception never applies.
+ */
+function overLimitGif(): fc.Arbitrary<KnownGif> {
+  return fc
+    .record({
+      width: fc.integer({ min: 1, max: MAX_DIMENSION }),
+      height: fc.integer({ min: 1, max: MAX_DIMENSION }),
+      frameCount: fc.integer({ min: 9, max: 12 }),
+      durationMs: fc.constantFrom(40, 50, 60, 80, 100, 120),
+    })
+    .map(({ width, height, frameCount, durationMs }) =>
+      createKnownGif({
+        width,
+        height,
+        palette: OVER_LIMIT_PALETTE,
+        frames: alternatingFrames(width, height, frameCount, durationMs),
+      }),
+    );
+}
+
+/**
+ * Over-limit general flashes confined to a 10 x 11 region of a 32 x 32
+ * canvas. The counters exceed three, but the flashing area stays within the
+ * scaled reference rectangle, so the area exception applies.
+ */
+function areaExceptionGif(): fc.Arbitrary<KnownGif> {
+  return fc
+    .record({
+      frameCount: fc.integer({ min: 9, max: 12 }),
+      durationMs: fc.constantFrom(40, 50, 60, 80, 100, 120),
+    })
+    .map(({ frameCount, durationMs }) =>
+      createKnownGif({
+        width: AREA_EXCEPTION_CANVAS_WIDTH,
+        height: AREA_EXCEPTION_CANVAS_HEIGHT,
+        palette: OVER_LIMIT_PALETTE,
+        frames: areaExceptionFrames(frameCount, durationMs),
+      }),
+    );
+}
+
 function sampleGif(): KnownGif {
   return createKnownGif({
     width: 4,
@@ -577,5 +762,171 @@ describe('media decode examples', () => {
       canvas.restore();
       closeFrame.mockRestore();
     }
+  });
+});
+describe('media slowdown', () => {
+  // Feature: strobe-guard-core, Property 11: A returned slowed version passes
+  // and preserves every frame.
+  it('R6.1/R6.2: a returned slowed version passes and preserves every frame', { timeout: 30_000 }, async () => {
+    await fc.assert(
+      fc.asyncProperty(overLimitGif(), async (gif) => {
+        const sourceReference = referenceReport(knownGifSamples(gif));
+
+        // Non-vacuous generator guard: the source must really be over the
+        // limits with no area exception, which is the R6.1 trigger.
+        expect(
+          sourceReference.maxGeneralPerSecond > 3 ||
+            sourceReference.maxRedPerSecond > 3,
+        ).toBe(true);
+        expect(sourceReference.areaExceeded).toBe(true);
+
+        const result = await checkWithFallback(gif.blob);
+        expectReport(result.report, sourceReference);
+        expect(result.slowedVersion).toBeDefined();
+
+        const slowed = result.slowedVersion;
+        if (slowed === undefined) {
+          // The assertion above fails; the preservation guarantees below are
+          // conditional on slowed_version_returned.
+          return;
+        }
+
+        // Re-decode the returned bytes and read their own frame durations.
+        const captured = await captureFallbackDecode(slowed);
+        const durations = await decodedFrameDurations(slowed);
+
+        expect(captured.samples).toHaveLength(gif.frames.length);
+        expect(durations).toHaveLength(gif.frames.length);
+
+        let strictlyExtended = false;
+        for (let index = 0; index < gif.frames.length; index += 1) {
+          const source = gif.frames[index]!;
+          const decoded = captured.samples[index]!;
+          const duration = durations[index]!;
+
+          // Same frame order, dimensions, and full logical-screen pixels.
+          expect(decoded.width).toBe(source.width);
+          expect(decoded.height).toBe(source.height);
+          expect(decoded.rgba).toEqual(source.data);
+
+          // Durations are never shorter, and at least one is extended.
+          expect(duration).toBeGreaterThanOrEqual(source.durationMs);
+          if (duration > source.durationMs) {
+            strictlyExtended = true;
+          }
+        }
+        expect(strictlyExtended).toBe(true);
+
+        // The returned blob's own report passes, independently re-measured.
+        const independent = referenceReport(
+          toReferenceSamples(captured.samples),
+        );
+        expectReport(captured.report, independent);
+        expect(passesLimits(captured.report)).toBe(true);
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  // Feature: strobe-guard-core, Property 12: Within-limit media has no slowed
+  // version.
+  it('R6.3: within-limit media or the area exception omits slowedVersion', { timeout: 30_000 }, async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.oneof(
+          gifRecipe().map((recipe) => createKnownGif(recipe)),
+          areaExceptionGif(),
+        ),
+        async (gif) => {
+          const sourceReference = referenceReport(knownGifSamples(gif));
+
+          // Non-vacuous generator guard: this GIF must qualify for no
+          // slowdown through the counters or the area exception.
+          expect(passesLimits(sourceReference)).toBe(true);
+
+          const result = await checkWithFallback(gif.blob);
+          expectReport(result.report, sourceReference);
+          expect(result.slowedVersion).toBeUndefined();
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
+
+  it('R6.3: omits slowedVersion when the area exception applies despite over-limit counters', async () => {
+    const gif = createKnownGif({
+      width: AREA_EXCEPTION_CANVAS_WIDTH,
+      height: AREA_EXCEPTION_CANVAS_HEIGHT,
+      palette: OVER_LIMIT_PALETTE,
+      frames: areaExceptionFrames(9, 100),
+    });
+    const reference = referenceReport(knownGifSamples(gif));
+
+    // The counters really do exceed three; only the area exception saves it.
+    expect(reference.maxGeneralPerSecond).toBeGreaterThan(3);
+    expect(reference.areaExceeded).toBe(false);
+
+    const result = await checkWithFallback(gif.blob);
+
+    expect(result.slowedVersion).toBeUndefined();
+  });
+
+  it('R6.1/R6.2: re-decodes and re-measures the returned blob instead of trusting the first slowdown factor', async () => {
+    const width = 4;
+    const height = 3;
+    const frameCount = 9;
+    const durationMs = 100;
+    const gif = createKnownGif({
+      width,
+      height,
+      palette: OVER_LIMIT_PALETTE,
+      frames: alternatingFrames(width, height, frameCount, durationMs),
+    });
+
+    const sourceReference = referenceReport(knownGifSamples(gif));
+    expect(sourceReference.maxGeneralPerSecond).toBe(4);
+    expect(sourceReference.areaExceeded).toBe(true);
+
+    // The documented initial factor is maxGeneral / 3 = 4/3. Its first
+    // candidate uses 140 ms frames and still measures four general flashes,
+    // so returning it without verification would return a failing GIF.
+    const firstFactor = sourceReference.maxGeneralPerSecond / 3;
+    const firstCandidate = createKnownGif({
+      width,
+      height,
+      palette: OVER_LIMIT_PALETTE,
+      frames: alternatingFrames(
+        width,
+        height,
+        frameCount,
+        Math.ceil((durationMs * firstFactor) / 10) * 10,
+      ),
+    });
+    const firstCandidateReference = referenceReport(
+      knownGifSamples(firstCandidate),
+    );
+    expect(firstCandidateReference.maxGeneralPerSecond).toBeGreaterThan(3);
+
+    const { result, engineCount } = await countEnginesDuring(() =>
+      checkWithFallback(gif.blob),
+    );
+
+    // One engine measures the source; every verification candidate needs
+    // another decode plus meter engine. A single engine would mean the
+    // slowdown calculation was trusted without re-measuring.
+    expect(engineCount).toBeGreaterThanOrEqual(2);
+    expect(result.slowedVersion).toBeDefined();
+
+    const slowed = result.slowedVersion;
+    if (slowed === undefined) {
+      throw new Error('Expected a verified slowed version');
+    }
+
+    // The returned bytes themselves pass when decoded and measured again.
+    const captured = await captureFallbackDecode(slowed);
+    const independent = referenceReport(toReferenceSamples(captured.samples));
+    expectReport(captured.report, independent);
+    expect(passesLimits(captured.report)).toBe(true);
+    expect(captured.report.maxGeneralPerSecond).toBeLessThanOrEqual(3);
   });
 });
