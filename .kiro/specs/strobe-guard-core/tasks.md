@@ -21,15 +21,15 @@ Requirement 4 is deliberately not implemented by Tasks 1-9. `tests/combined.prop
     - Verify: the new unit tests pass; the existing effect property tests remain unchanged and passing.
     - _Requirements: 2.3, 9.2_
 
-- [ ] 2. Implement compositor-owned output and shared-frame rendering
-  - [~] 2.1 Create `tests/fakeCanvas.ts` with a deterministic `HTMLCanvasElement`/`OffscreenCanvas` test double supporting `getContext('2d')`, `createImageData`, `putImageData`, and `getImageData`. Store real RGBA bytes and count paint/read calls so tests can prove one composite paint and one meter read per frame.
+- [x] 2. Implement compositor-owned output and shared-frame rendering
+  - [x] 2.1 Create `tests/fakeCanvas.ts` with a deterministic `HTMLCanvasElement`/`OffscreenCanvas` test double supporting `getContext('2d')`, `createImageData`, `putImageData`, and `getImageData`. Store real RGBA bytes and count paint/read calls so tests can prove one composite paint and one meter read per frame.
     - _Requirements: 2.1, 2.2_
-  - [~] 2.2 Create `src/compositor.ts`: validate canvas/config, own the only screen-canvas paint path, reset one shared `RgbaFrame`, apply effects in registration order, reject invalid/decreasing timestamps before paint, and implement `add`, `render`, and `destroy`. Create the module-private canvas frame-session `WeakMap` and internal `subscribeToFrames` hook for Task 3; include the reserved config `budget` field but perform no budgeting. Keep the `RgbaFrame` type out of the public API.
+  - [x] 2.2 Create `src/compositor.ts`: validate canvas/config, own the only screen-canvas paint path, reset one shared `RgbaFrame`, apply effects in registration order, reject invalid/decreasing timestamps before paint, and implement `add`, `render`, and `destroy`. Create the module-private canvas frame-session `WeakMap` and internal `subscribeToFrames` hook for Task 3; include the reserved config `budget` field but perform no budgeting. Keep the `RgbaFrame` type out of the public API.
     - Verify: construction failures leave the canvas unmodified; forged effects throw `TypeError`; effect order matches a manual left-to-right frame model.
     - _Requirements: 1.3, 2.1, 2.2, 2.3, 2.4, 8.3_
-  - [~] 2.3 Export `createCompositor` and the `Compositor`/`StrobeConfig` types from `src/index.ts`.
+  - [x] 2.3 Export `createCompositor` and the `Compositor`/`StrobeConfig` types from `src/index.ts`.
     - _Requirements: 9.1, 9.2_
-  - [ ]* 2.4 Create `tests/compositor.test.ts` with Property 3 and exact error-path cases.
+  - [x]* 2.4 Create `tests/compositor.test.ts` with Property 3 and exact error-path cases.
     - **Property 3: Composition is one shared frame in registration order, painted once.** Generate ordered effect lists and timestamps; compare canvas bytes with the manual shared-frame model, assert changed pixels for non-vacuity where effects render, and assert exactly one paint per `render` independent of effect count.
     - **Validates: Requirements 2.2, 2.3**
     - Verify: this test file passes and uses the `R2` requirement id in the property name.
