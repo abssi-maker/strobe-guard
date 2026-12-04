@@ -64,5 +64,5 @@ L       = 0.2126 R + 0.7152 G + 0.0722 B
 - Say "checks against the WCAG 2.3.1 flash limits".
 - Never imply the output is guaranteed harmless or make absolute claims about
   medical outcomes; sensitivity varies between people.
-Good: "Nightfall checks against the WCAG 2.3.1 flash limits."
-Bad: "Nightfall is certified harmless for every player."
+Good: "This app checks against the WCAG 2.3.1 flash limits."
+Bad: "This app is certified harmless for every player."

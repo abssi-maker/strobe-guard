@@ -1,6 +1,6 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: ["apps/**"]
+fileMatchPattern: ["apps/nightfall/**", "apps/banshee-chat/**"]
 ---
 # Spooky style
 The look is night, storm, candlelight and fog. It should feel haunted without

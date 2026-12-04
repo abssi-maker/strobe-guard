@@ -26,13 +26,13 @@ An app contributes its screens, its game/chat logic, and a small
 and new effects land once in the core and both apps get them.
 Good:
 ```text
-apps/nightfall/src/screens/storm.ts   # adds effects via the compositor
-apps/nightfall/src/logic/storm.ts     # game rules
-apps/nightfall/strobe.config.ts       # canvas size, budget, effects
+apps/<your-app>/src/screens/storm.ts   # adds effects via the compositor
+apps/<your-app>/src/logic/storm.ts     # game rules
+apps/<your-app>/strobe.config.ts       # canvas size, budget, effects
 ```
 Bad:
 ```text
-apps/nightfall/src/flashMeter.ts      # forked copy of core logic
+apps/<your-app>/src/flashMeter.ts      # forked copy of core logic
 ```
 ## Small public API
 Keep the core's public surface to these five exports. A small API is
@@ -54,12 +54,6 @@ Bad: `import { FlashMeter } from 'strobe-guard/dist/internal/flashMeter.js';`
 ```
 Good: `const { maxGeneralPerSecond, maxRedPerSecond, areaExceeded } = meter.report();`
 Bad: `meter.flashTimes.length` reads private state; the shape drifts per app.
-## Banshee Chat: BroadcastChannel for tab sync
-Banshee Chat is a party group chat between browser tabs, so tabs talk over a
-`BroadcastChannel`. There is no backend; a server call breaks the
-browser-only constraint.
-Good: `const bus = new BroadcastChannel('banshee-chat'); bus.postMessage(msg);`
-Bad: `await fetch('/api/messages', { method: 'POST', body: text });` (no server).
 ## GIF decoding: WebCodecs ImageDecoder, small library fallback
 `checkMedia(file)` decodes GIFs with the WebCodecs `ImageDecoder` API, which
 runs in the browser and preserves frame durations. Where WebCodecs is
