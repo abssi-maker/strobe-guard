@@ -21,6 +21,17 @@ export function createFrame(width: number, height: number): RgbaFrame {
   return { width, height, data };
 }
 
+/** Fills a frame with an opaque colour. */
+export function fillFrame(frame: RgbaFrame, r: number, g: number, b: number): void {
+  const { data } = frame;
+  for (let offset = 0; offset < data.length; offset += 4) {
+    data[offset] = r;
+    data[offset + 1] = g;
+    data[offset + 2] = b;
+    data[offset + 3] = 255;
+  }
+}
+
 /** Copies a frame into a canvas 2D context. */
 export function paintFrame(context: Canvas2dContext, frame: RgbaFrame): void {
   const image = context.createImageData(frame.width, frame.height);

@@ -1,6 +1,5 @@
 export { FlashMeter, type FlashMeterOptions } from './flashMeter';
 export {
-  LIGHTNING_LUMINANCE_SWING,
   LIGHTNING_STRIKE_DURATION_MS,
   renderLightning,
   renderLightningToCanvas,
@@ -13,6 +12,7 @@ export {
 } from './glitch';
 export {
   createFrame,
+  fillFrame,
   paintFrame,
   type Canvas2dContext,
   type RgbaFrame,

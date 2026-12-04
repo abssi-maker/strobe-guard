@@ -1,4 +1,10 @@
-import { type Canvas2dContext, type RgbaFrame, createFrame, paintFrame } from './frame';
+import {
+  type Canvas2dContext,
+  type RgbaFrame,
+  createFrame,
+  fillFrame,
+  paintFrame,
+} from './frame';
 import { delineariseChannel, lineariseChannel, relativeLuminanceFromLinear } from './luminance';
 import { mulberry32 } from './random';
 
@@ -7,30 +13,26 @@ export interface LightningStrike {
   startMs: number;
 }
 
-/**
- * Peak mean relative-luminance swing of a strike.
- *
- * It is deliberately below the 0.10 WCAG general-flash threshold: the effect
- * can never produce a general flash on its own, so no runtime limiter is
- * needed yet. The bolt itself is drawn in an iso-luminant colour, so it does
- * not change the frame's mean relative luminance.
- */
-export const LIGHTNING_LUMINANCE_SWING = 0.06;
+const DARK_LUMINANCE = 0.02;
+const BRIGHT_LUMINANCE = 0.9;
 
-const ATTACK_MS = 24;
-const DECAY_MS = 300;
-export const LIGHTNING_STRIKE_DURATION_MS = ATTACK_MS + DECAY_MS;
+const ATTACK_MS = 40;
+const HOLD_MS = 40;
+const DECAY_MS = 260;
+export const LIGHTNING_STRIKE_DURATION_MS = ATTACK_MS + HOLD_MS + DECAY_MS;
 
-const BASE_SRGB = [10, 14, 28] as const;
-const BASE_LINEAR = [
-  lineariseChannel(BASE_SRGB[0]),
-  lineariseChannel(BASE_SRGB[1]),
-  lineariseChannel(BASE_SRGB[2]),
+// Storm-blue hue for the sky; the bolt uses a violet hue. Both are scaled to
+// the current flash luminance so the bolt never changes the frame's mean.
+const SKY_HUE_SRGB = [10, 14, 28] as const;
+const SKY_HUE_LINEAR = [
+  lineariseChannel(SKY_HUE_SRGB[0]),
+  lineariseChannel(SKY_HUE_SRGB[1]),
+  lineariseChannel(SKY_HUE_SRGB[2]),
 ] as const;
-const BASE_LUMINANCE = relativeLuminanceFromLinear(
-  BASE_LINEAR[0],
-  BASE_LINEAR[1],
-  BASE_LINEAR[2],
+const SKY_HUE_LUMINANCE = relativeLuminanceFromLinear(
+  SKY_HUE_LINEAR[0],
+  SKY_HUE_LINEAR[1],
+  SKY_HUE_LINEAR[2],
 );
 
 const BOLT_HUE_LINEAR = [0.4, 0.2, 1.0] as const;
@@ -40,7 +42,12 @@ const BOLT_HUE_LUMINANCE = relativeLuminanceFromLinear(
   BOLT_HUE_LINEAR[2],
 );
 
-/** Renders the lightning state at `timeMs` into `frame`. */
+/**
+ * Renders the lightning state at `timeMs` into `frame`.
+ *
+ * Each strike drives the whole frame from a dark storm colour to a bright
+ * flash and back, with a jagged bolt drawn in an iso-luminant hue.
+ */
 export function renderLightning(
   frame: RgbaFrame,
   timeMs: number,
@@ -57,14 +64,14 @@ export function renderLightning(
     }
   }
 
-  const luminance = BASE_LUMINANCE + LIGHTNING_LUMINANCE_SWING * envelope;
-  const backgroundScale = luminance / BASE_LUMINANCE;
+  const luminance = DARK_LUMINANCE + (BRIGHT_LUMINANCE - DARK_LUMINANCE) * envelope;
+  const skyScale = luminance / SKY_HUE_LUMINANCE;
 
   fillFrame(
     frame,
-    delineariseChannel(BASE_LINEAR[0] * backgroundScale),
-    delineariseChannel(BASE_LINEAR[1] * backgroundScale),
-    delineariseChannel(BASE_LINEAR[2] * backgroundScale),
+    delineariseChannel(SKY_HUE_LINEAR[0] * skyScale),
+    delineariseChannel(SKY_HUE_LINEAR[1] * skyScale),
+    delineariseChannel(SKY_HUE_LINEAR[2] * skyScale),
   );
 
   if (activeStrike !== null && envelope > 0) {
@@ -90,17 +97,10 @@ function strikeEnvelope(ageMs: number): number {
   if (ageMs < ATTACK_MS) {
     return ageMs / ATTACK_MS;
   }
-  return 1 - (ageMs - ATTACK_MS) / DECAY_MS;
-}
-
-function fillFrame(frame: RgbaFrame, r: number, g: number, b: number): void {
-  const { data } = frame;
-  for (let offset = 0; offset < data.length; offset += 4) {
-    data[offset] = r;
-    data[offset + 1] = g;
-    data[offset + 2] = b;
-    data[offset + 3] = 255;
+  if (ageMs < ATTACK_MS + HOLD_MS) {
+    return 1;
   }
+  return 1 - (ageMs - ATTACK_MS - HOLD_MS) / DECAY_MS;
 }
 
 function drawBolt(frame: RgbaFrame, strike: LightningStrike, luminance: number): void {

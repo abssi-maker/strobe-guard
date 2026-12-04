@@ -8,23 +8,25 @@ export interface GlitchInterval {
   durationMs: number;
 }
 
+const PULSE_FRAMES = 3;
+const BAND_TOP_RATIO = 0.1;
+const BAND_BOTTOM_RATIO = 0.9;
+const DEFAULT_FRAME_DURATION_MS = 1000 / 60;
+
 /**
- * Renders a horizontal-slice glitch into `frame`.
+ * Renders a glitch interval into `frame`.
  *
- * Each slice shifts the R, G and B channels by different amounts with
- * wrap-around. Every channel is therefore a permutation of the original
- * channel, so the frame's mean relative luminance is preserved exactly and
- * the glitch cannot create or remove a general flash.
+ * Each interval opens with a white band over most of the frame for a few
+ * frames, then breaks the image into horizontally shifted slices with
+ * per-channel offsets for a chromatic-aberration look.
  */
 export function renderGlitch(
   frame: RgbaFrame,
   timeMs: number,
   intervals: readonly GlitchInterval[],
+  frameDurationMs: number = DEFAULT_FRAME_DURATION_MS,
 ): void {
-  const active = intervals.find(
-    (interval) => timeMs >= interval.startMs && timeMs < interval.startMs + interval.durationMs,
-  );
-
+  const active = findActiveInterval(intervals, timeMs);
   if (active === undefined) {
     return;
   }
@@ -61,6 +63,11 @@ export function renderGlitch(
       }
     }
   }
+
+  const frameIndex = Math.floor((timeMs - active.startMs) / frameDurationMs);
+  if (frameIndex < PULSE_FRAMES) {
+    drawWhiteBand(frame);
+  }
 }
 
 /** Convenience wrapper that renders straight into a canvas 2D context. */
@@ -68,10 +75,44 @@ export function renderGlitchToCanvas(
   context: Canvas2dContext,
   timeMs: number,
   intervals: readonly GlitchInterval[],
+  frameDurationMs?: number,
 ): void {
   const frame = createFrame(context.canvas.width, context.canvas.height);
-  renderGlitch(frame, timeMs, intervals);
+  renderGlitch(frame, timeMs, intervals, frameDurationMs);
   paintFrame(context, frame);
+}
+
+function findActiveInterval(
+  intervals: readonly GlitchInterval[],
+  timeMs: number,
+): GlitchInterval | undefined {
+  let active: GlitchInterval | undefined;
+
+  for (const interval of intervals) {
+    if (timeMs >= interval.startMs && timeMs < interval.startMs + interval.durationMs) {
+      if (active === undefined || interval.startMs > active.startMs) {
+        active = interval;
+      }
+    }
+  }
+
+  return active;
+}
+
+function drawWhiteBand(frame: RgbaFrame): void {
+  const { width, height, data } = frame;
+  const top = Math.floor(height * BAND_TOP_RATIO);
+  const bottom = Math.min(height, Math.ceil(height * BAND_BOTTOM_RATIO));
+
+  for (let y = top; y < bottom; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const offset = (y * width + x) * 4;
+      data[offset] = 255;
+      data[offset + 1] = 255;
+      data[offset + 2] = 255;
+      data[offset + 3] = 255;
+    }
+  }
 }
 
 function wrap(value: number, size: number): number {
