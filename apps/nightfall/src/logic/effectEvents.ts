@@ -18,6 +18,37 @@ export type EffectEvent =
       readonly durationMs: number;
     };
 
+/** Length of one registered candle-flicker segment. */
+export const CANDLE_SEGMENT_MS = 4000;
+/** Segments are registered this far ahead of the clock. */
+export const CANDLE_LOOKAHEAD_MS = CANDLE_SEGMENT_MS;
+
+/**
+ * Candle segments that should be registered once the clock reaches `clockMs`,
+ * starting at segment `fromIndex`. Segments tile [0, totalMs) with no gaps or
+ * overlap; the last one is clipped to the session length. Each segment is
+ * added through compositor.add like every other effect.
+ */
+export function candleSegmentsDue(
+  fromIndex: number,
+  clockMs: number,
+  totalMs: number,
+): EffectEvent[] {
+  const events: EffectEvent[] = [];
+  for (let index = fromIndex; ; index += 1) {
+    const startMs = index * CANDLE_SEGMENT_MS;
+    if (startMs >= totalMs || startMs > clockMs + CANDLE_LOOKAHEAD_MS) {
+      break;
+    }
+    events.push({
+      kind: 'candleFlicker',
+      startMs,
+      durationMs: Math.min(CANDLE_SEGMENT_MS, totalMs - startMs),
+    });
+  }
+  return events;
+}
+
 /** The only app module that turns Effect_Events into core Effect values. */
 export function createEffect(event: EffectEvent, config: NightfallConfig): Effect {
   if (!config.allowedEffects.includes(event.kind)) {

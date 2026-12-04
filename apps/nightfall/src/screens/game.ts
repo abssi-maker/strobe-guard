@@ -6,7 +6,7 @@ import {
 } from 'strobe-guard';
 import { type NightfallConfig } from '../../strobe.config';
 import { type EffectEvent } from '../logic/effectEvents';
-import { registerEvent } from '../logic/effectEvents';
+import { candleSegmentsDue, registerEvent } from '../logic/effectEvents';
 import {
   type GameInput,
   type GameState,
@@ -36,6 +36,9 @@ export interface GameScreenOptions {
   readonly onEscape: (result: SessionResult) => void;
   readonly onCandleOut: (result: SessionResult) => void;
 }
+
+/** Consecutive failures after which a stage stops being retried. */
+const MAX_CONSECUTIVE_FAILURES = 5;
 
 type PendingInput =
   | { readonly type: 'activateObject'; readonly objectId: string }
@@ -86,7 +89,7 @@ export function mountGameScreen(options: GameScreenOptions): GameScreen {
   let rafId: number | null = null;
   let destroyed = false;
   let released = false;
-  let candleRegistered = false;
+  let candleSegmentsRegistered = 0;
   let meterVisible = true;
 
   const registerEvents = (events: readonly EffectEvent[]): void => {
@@ -169,6 +172,25 @@ export function mountGameScreen(options: GameScreenOptions): GameScreen {
     }
   };
 
+  type Stage = 'simulate' | 'render' | 'room';
+  const failures: Record<Stage, number> = { simulate: 0, render: 0, room: 0 };
+
+  /** Runs one fallible stage; skips the rest of its work for this frame on error. */
+  const guarded = (stage: Stage, work: () => void): void => {
+    if (failures[stage] >= MAX_CONSECUTIVE_FAILURES) {
+      return;
+    }
+    try {
+      work();
+      failures[stage] = 0;
+    } catch (error) {
+      failures[stage] += 1;
+      if (failures[stage] === MAX_CONSECUTIVE_FAILURES) {
+        console.error(`Nightfall ${stage} stage disabled after repeated errors`, error);
+      }
+    }
+  };
+
   const frame = (timestampMs: number): void => {
     if (destroyed || released) {
       return;
@@ -178,41 +200,42 @@ export function mountGameScreen(options: GameScreenOptions): GameScreen {
     }
     clockMs = timestampMs - epochMs;
 
-    const queued = pending.splice(0);
-    for (const input of queued) {
-      const gameInput: GameInput =
-        input.type === 'activateObject'
-          ? { type: 'activateObject', objectId: input.objectId, atMs: clockMs }
-          : { type: 'setStormIntensity', value: input.value, atMs: clockMs };
-      const result = reduceGame(state, gameInput, config);
-      state = result.state;
-      registerEvents(result.events);
-    }
+    // Schedule first so a throw below can never end the loop.
+    rafId = requestAnimationFrame(frame);
 
-    const frameResult = reduceGame(state, { type: 'frame', atMs: clockMs }, config);
-    state = frameResult.state;
-    registerEvents(frameResult.events);
+    guarded('simulate', () => {
+      const queued = pending.splice(0);
+      for (const input of queued) {
+        const gameInput: GameInput =
+          input.type === 'activateObject'
+            ? { type: 'activateObject', objectId: input.objectId, atMs: clockMs }
+            : { type: 'setStormIntensity', value: input.value, atMs: clockMs };
+        const result = reduceGame(state, gameInput, config);
+        state = result.state;
+        registerEvents(result.events);
+      }
 
-    if (!candleRegistered) {
-      registerEvents([
-        {
-          kind: 'candleFlicker',
-          startMs: 0,
-          durationMs: config.candleTimerMs,
-        },
-      ]);
-      candleRegistered = true;
-    }
+      const frameResult = reduceGame(state, { type: 'frame', atMs: clockMs }, config);
+      state = frameResult.state;
+      registerEvents(frameResult.events);
 
-    compositor.render(clockMs);
-    updateRoom(meter.report());
+      // Candle flicker is added in short segments just ahead of the clock.
+      const due = candleSegmentsDue(
+        candleSegmentsRegistered,
+        clockMs,
+        config.candleTimerMs,
+      );
+      for (const event of due) {
+        registerEvents([event]);
+        candleSegmentsRegistered += 1;
+      }
+    });
+    guarded('render', () => compositor.render(clockMs));
+    guarded('room', () => updateRoom(meter.report()));
 
     if (state.phase === 'escaped' || state.phase === 'candleOut') {
       finish();
-      return;
     }
-
-    rafId = requestAnimationFrame(frame);
   };
 
   updateRoom(meter.report());
