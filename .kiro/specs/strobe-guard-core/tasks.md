@@ -35,22 +35,22 @@ Requirement 4 is deliberately not implemented by Tasks 1-9. `tests/combined.prop
     - Verify: this test file passes and uses the `R2` requirement id in the property name.
     - _Requirements: 2.1, 2.2, 2.3, 10.3_
 
-- [ ] 3. Implement the shared meter engine, report, reference oracle, and budget boundary
-  - [~] 3.1 Extend `src/flashMeter.ts` without changing transition/pairing semantics: track the earliest-occurring worst rolling one-second window when a new maximum is reached, do not replace it on later equal-count windows, initialise the first window on the first sample, and restore all window state on `reset()`. Preserve the existing public counter behaviour and tests.
+- [x] 3. Implement the shared meter engine, report, reference oracle, and budget boundary
+  - [x] 3.1 Extend `src/flashMeter.ts` without changing transition/pairing semantics: track the earliest-occurring worst rolling one-second window when a new maximum is reached, do not replace it on later equal-count windows, initialise the first window on the first sample, and restore all window state on `reset()`. Preserve the existing public counter behaviour and tests.
     - Verify: hand-computed tie sequences select the earliest window; existing `flashMeter` tests still pass.
     - _Requirements: 3.2, 3.5, 3.6_
-  - [~] 3.2 Create `src/meter.ts` with `createMeter`, the public `Meter`/`MeterReport`/`FlashWindow` types, and an internal `MeterEngine` shared with media. Implement automatic frame-session subscription plus manual `sample(timestampMs)`, one `getImageData` read per sample, general counting via `FlashMeter`, red-flash pairing using the 0.8 red-ratio and 0.2 CIE 1976 UCS edges, per-pixel flashing-area accounting against the scaled 341 x 256 rectangle, report assembly, and `reset()`. Use the clarified earliest-window tie rule and the shared pass predicate `(general <= 3 && red <= 3) || !areaExceeded`.
+  - [x] 3.2 Create `src/meter.ts` with `createMeter`, the public `Meter`/`MeterReport`/`FlashWindow` types, and an internal `MeterEngine` shared with media. Implement automatic frame-session subscription plus manual `sample(timestampMs)`, one `getImageData` read per sample, general counting via `FlashMeter`, red-flash pairing using the 0.8 red-ratio and 0.2 CIE 1976 UCS edges, per-pixel flashing-area accounting against the scaled 341 x 256 rectangle, report assembly, and `reset()`. Use the clarified earliest-window tie rule and the shared pass predicate `(general <= 3 && red <= 3) || !areaExceeded`.
     - Verify: reports before any sample and after reset match the design's initial shape; one sample has zero flashes; canvas dimensions fix area scaling.
     - _Requirements: 1.2, 1.3, 2.1, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6_
-  - [~] 3.3 Reserve the internal `src/budget.ts` boundary only: the `BudgetContext` and `FlashBudget.adjust` type contract using `Effect`, dimensions, and the internal meter engine. Export no runtime implementation and do not add it to the barrel. `tests/budget.test.ts` and all adjustment logic belong to Task 10.
+  - [x] 3.3 Reserve the internal `src/budget.ts` boundary only: the `BudgetContext` and `FlashBudget.adjust` type contract using `Effect`, dimensions, and the internal meter engine. Export no runtime implementation and do not add it to the barrel. `tests/budget.test.ts` and all adjustment logic belong to Task 10.
     - Verify: the file contains types only and no effect is timed, softened, or removed.
     - _Requirements: 4.2_
-  - [~] 3.4 Export `createMeter` and meter types from `src/index.ts`.
+  - [x] 3.4 Export `createMeter` and meter types from `src/index.ts`.
     - _Requirements: 9.1, 9.2_
-  - [~] 3.5 Create the independent oracle `tests/referenceMeter.ts`. It must not import anything from `src/`: restate WCAG constants and geometry, compute luminance/red state/UCS distance/non-overlapping pairs/area directly, and use a naive scan of every closed 1000 ms interval. Resolve equal maxima to the earliest-occurring window, matching clarified Requirement 3.5.
+  - [x] 3.5 Create the independent oracle `tests/referenceMeter.ts`. It must not import anything from `src/`: restate WCAG constants and geometry, compute luminance/red state/UCS distance/non-overlapping pairs/area directly, and use a naive scan of every closed 1000 ms interval. Resolve equal maxima to the earliest-occurring window, matching clarified Requirement 3.5.
     - Verify: the oracle accepts structural frame/sample objects only and shares no production constants or state.
     - _Requirements: 3.5, 10.2_
-  - [ ]* 3.6 Create `tests/meter.test.ts` with Properties 2, 4, 5, and 6 plus hand-computed threshold examples.
+  - [x]* 3.6 Create `tests/meter.test.ts` with Properties 2, 4, 5, and 6 plus hand-computed threshold examples.
     - **Property 2: The area exception is a report-level pass rule.** Compare `areaExceeded` with the oracle and assert `withinLimits(report) === ((maxGeneralPerSecond <= 3 && maxRedPerSecond <= 3) || !areaExceeded)`.
     - **Validates: Requirements 1.2, 3.4**
     - **Property 4: The meter samples the composited canvas once per rendered frame.** Vary effect and render counts; prove sample count equals render count, independent of effect count, and each sample reads the composited canvas.
@@ -61,7 +61,7 @@ Requirement 4 is deliberately not implemented by Tasks 1-9. `tests/combined.prop
     - **Validates: Requirements 3.6**
     - Include exact known-count sequences such as dark-light-dark pulses and threshold cases at 0.09/0.10/0.11, 0.79/0.80/0.81, red ratios 0.79/0.80/0.81, and UCS distances 0.19/0.20/0.21. Use the non-vacuous rendering guard before every rendered-output flash-count assertion.
     - _Requirements: 1.2, 2.1, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 10.3, 10.4_
-  - [ ]* 3.7 Create `tests/referenceMeter.test.ts` with Property 19 and hand-computed oracle examples.
+  - [x]* 3.7 Create `tests/referenceMeter.test.ts` with Property 19 and hand-computed oracle examples.
     - **Property 19: The reference model's rolling maximum is correct.** Compare its maximum count and earliest worst window against a second brute-force scan of every closed 1000 ms interval over arbitrary flash timestamps.
     - **Validates: Requirements 10.2**
     - _Requirements: 10.2, 10.4_

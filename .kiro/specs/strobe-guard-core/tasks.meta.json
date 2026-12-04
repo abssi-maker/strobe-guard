@@ -91,6 +91,16 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796382710076
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796383597571
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796383755007
       }
     ],
     "3.2 Create `src/meter.ts` with `createMeter`, the public `Meter`/`MeterReport`/`FlashWindow` types, and an internal `MeterEngine` shared with media. Implement automatic frame-session subscription plus manual `sample(timestampMs)`, one `getImageData` read per sample, general counting via `FlashMeter`, red-flash pairing using the 0.8 red-ratio and 0.2 CIE 1976 UCS edges, per-pixel flashing-area accounting against the scaled 341 x 256 rectangle, report assembly, and `reset()`. Use the clarified earliest-window tie rule and the shared pass predicate `(general <= 3 && red <= 3) || !areaExceeded`.": [
@@ -98,6 +108,16 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796382710105
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796383776997
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796383918698
       }
     ],
     "3.3 Reserve the internal `src/budget.ts` boundary only: the `BudgetContext` and `FlashBudget.adjust` type contract using `Effect`, dimensions, and the internal meter engine. Export no runtime implementation and do not add it to the barrel. `tests/budget.test.ts` and all adjustment logic belong to Task 10.": [
@@ -105,6 +125,16 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796382710164
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796384166960
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796384215476
       }
     ],
     "3.4 Export `createMeter` and meter types from `src/index.ts`.": [
@@ -112,6 +142,16 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796382710199
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796384231473
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796384277188
       }
     ],
     "3.5 Create the independent oracle `tests/referenceMeter.ts`. It must not import anything from `src/`: restate WCAG constants and geometry, compute luminance/red state/UCS distance/non-overlapping pairs/area directly, and use a naive scan of every closed 1000 ms interval. Resolve equal maxima to the earliest-occurring window, matching clarified Requirement 3.5.": [
@@ -119,6 +159,16 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796382710234
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796383941820
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796384144714
       }
     ],
     "4.1 Extend `src/effects.ts` with the internal static-render hook. Each effect uses the same deterministic renderer at fixed time `startMs + durationMs / 2`; do not use wall-clock time or `Math.random`.": [
@@ -269,6 +319,37 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796383562000
+      }
+    ],
+    "3. Implement the shared meter engine, report, reference oracle, and budget boundary": [
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796384277318
+      }
+    ],
+    "3.6 Create `tests/meter.test.ts` with Properties 2, 4, 5, and 6 plus hand-computed threshold examples.": [
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796384295873
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796384647983
+      }
+    ],
+    "3.7 Create `tests/referenceMeter.test.ts` with Property 19 and hand-computed oracle examples.": [
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796384668811
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796384763213
       }
     ]
   }

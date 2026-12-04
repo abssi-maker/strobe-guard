@@ -103,3 +103,84 @@ describe('FlashMeter', () => {
     expect(meter.maxFlashesInAnyWindow).toBe(0);
   });
 });
+describe('FlashMeter worst window', () => {
+  it('R3.5: has no window before the first sample', () => {
+    const meter = new FlashMeter();
+
+    expect(meter.worstWindow).toBeNull();
+  });
+
+  it('R3.5: initialises the first window on the first sample', () => {
+    const meter = new FlashMeter();
+    meter.sampleLuminance(0, 500);
+
+    expect(meter.worstWindow).toEqual({ startMs: 500, endMs: 1500 });
+  });
+
+  it('R3.5: keeps the initial window while the maximum stays zero', () => {
+    const meter = new FlashMeter();
+    meter.sampleLuminance(0, 0);
+    meter.sampleLuminance(0, 2000);
+
+    expect(meter.maxFlashesInAnyWindow).toBe(0);
+    expect(meter.worstWindow).toEqual({ startMs: 0, endMs: 1000 });
+  });
+
+  it('R3.2/R3.5: moves the window when a new maximum is reached', () => {
+    const meter = new FlashMeter();
+    meter.sampleLuminance(0, 0);
+    meter.sampleLuminance(1, 100);
+    meter.sampleLuminance(0, 200); // one general flash at 200 ms
+
+    expect(meter.maxFlashesInAnyWindow).toBe(1);
+    expect(meter.worstWindow).toEqual({ startMs: -800, endMs: 200 });
+  });
+
+  it('R3.5: keeps the earliest window when a later window ties the maximum', () => {
+    const meter = new FlashMeter();
+    meter.sampleLuminance(0, 0);
+    meter.sampleLuminance(1, 100);
+    meter.sampleLuminance(0, 200); // flash at 200 ms: max 1, window [-800, 200]
+
+    // Let the first flash age out of the rolling window, then create a
+    // second one-flash window that only ties the maximum.
+    meter.sampleLuminance(0, 1201);
+    meter.sampleLuminance(1, 1300);
+    meter.sampleLuminance(0, 1400); // flash at 1400 ms: still max 1
+
+    expect(meter.flashesInCurrentWindow).toBe(1);
+    expect(meter.maxFlashesInAnyWindow).toBe(1);
+    expect(meter.worstWindow).toEqual({ startMs: -800, endMs: 200 });
+  });
+
+  it('R3.5: replaces the window when a later window exceeds the maximum', () => {
+    const meter = new FlashMeter();
+    meter.sampleLuminance(0, 0);
+    meter.sampleLuminance(1, 100);
+    meter.sampleLuminance(0, 200); // flash at 200 ms
+    meter.sampleLuminance(0, 1201);
+    meter.sampleLuminance(1, 1300);
+    meter.sampleLuminance(0, 1400); // flash at 1400 ms: ties max 1
+    meter.sampleLuminance(1, 1500);
+    meter.sampleLuminance(0, 1600); // flash at 1600 ms: two in [600, 1600]
+
+    expect(meter.maxFlashesInAnyWindow).toBe(2);
+    expect(meter.worstWindow).toEqual({ startMs: 600, endMs: 1600 });
+  });
+
+  it('R3.6: reset restores the window state', () => {
+    const meter = new FlashMeter();
+    meter.sampleLuminance(0, 0);
+    meter.sampleLuminance(1, 100);
+    meter.sampleLuminance(0, 200);
+    expect(meter.worstWindow).not.toBeNull();
+
+    meter.reset();
+
+    expect(meter.worstWindow).toBeNull();
+    expect(meter.maxFlashesInAnyWindow).toBe(0);
+
+    meter.sampleLuminance(0, 50);
+    expect(meter.worstWindow).toEqual({ startMs: 50, endMs: 1050 });
+  });
+});

@@ -14,6 +14,12 @@ export interface FlashMeterOptions {
   darkerImageThreshold?: number;
 }
 
+/** Inclusive rolling-window bounds in milliseconds. */
+export interface FlashWindow {
+  readonly startMs: number;
+  readonly endMs: number;
+}
+
 interface PendingTransition {
   direction: 1 | -1;
   fromLuminance: number;
@@ -39,6 +45,7 @@ export class FlashMeter {
   private pending: PendingTransition | null = null;
   private flashTimes: number[] = [];
   private maxFlashes = 0;
+  private maxWindow: FlashWindow | null = null;
   private lastCount = 0;
 
   constructor(options: FlashMeterOptions = {}) {
@@ -93,8 +100,22 @@ export class FlashMeter {
     }
 
     this.lastCount = this.flashTimes.length;
+    if (this.maxWindow === null) {
+      // The first sample establishes the initial window even before any
+      // flash exists, so a report always has a window once sampling starts.
+      this.maxWindow = {
+        startMs: timestampMs,
+        endMs: timestampMs + this.windowMs,
+      };
+    }
     if (this.lastCount > this.maxFlashes) {
       this.maxFlashes = this.lastCount;
+      // Strict improvement only: later windows tied at the same maximum do
+      // not replace the earliest-occurring worst window.
+      this.maxWindow = {
+        startMs: timestampMs - this.windowMs,
+        endMs: timestampMs,
+      };
     }
 
     return this.lastCount;
@@ -110,12 +131,24 @@ export class FlashMeter {
     return this.lastCount;
   }
 
+  /**
+   * Earliest rolling one-second window that attained the maximum general-flash
+   * count. Returns null until the first sample.
+   */
+  get worstWindow(): FlashWindow | null {
+    if (this.maxWindow === null) {
+      return null;
+    }
+    return { startMs: this.maxWindow.startMs, endMs: this.maxWindow.endMs };
+  }
+
   reset(): void {
     this.lastExtremum = null;
     this.lastDirection = 0;
     this.pending = null;
     this.flashTimes = [];
     this.maxFlashes = 0;
+    this.maxWindow = null;
     this.lastCount = 0;
   }
 
