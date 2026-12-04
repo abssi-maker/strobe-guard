@@ -363,6 +363,16 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796382710720
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796388007166
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796388073645
       }
     ],
     "10.1 In the Bugfix Spec, implement `FlashBudget.adjust` in `src/budget.ts` as the only place that changes effect timing/intensity. Reproduce the seed `1547233070` counterexample first (lightning 0/414 ms plus glitch 0/400/800 ms, 4 general flashes), then design deterministic softening/stretching that coordinates all effects as one budget, preserves effect count/order, and never removes content. Adjust timing/intensity only until combined output passes or the area exception applies.": [
@@ -536,6 +546,37 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796387969943
+      }
+    ],
+    "9. Finalise the five-export package and traceability checks": [
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796388073758
+      }
+    ],
+    "9.2 Create `tests/publicApi.test.ts` with Properties 17 and 18.": [
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796388093600
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796388259278
+      }
+    ],
+    "9.3 Create `tests/traceability.test.ts` with Property 20 for the implemented baseline: scan `tests/**/*.test.ts` for requirement ids R1-R3 and R5-R9 and check the shared non-vacuous-rendering guard convention. Explicitly report R4 as deferred rather than silently omitting it; Task 10 extends this check to R4 when its named tests land. Also assert the preserved combined baseline keeps fixed seed `1547233070`.": [
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796388278318
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796388447716
       }
     ]
   }

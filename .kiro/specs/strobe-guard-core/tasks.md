@@ -130,17 +130,17 @@ Requirement 4 is deliberately not implemented by Tasks 1-9. `tests/combined.prop
     - **Validates: Requirements 7.3, 7.5**
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5_
 
-- [ ] 9. Finalise the five-export package and traceability checks
-  - [~] 9.1 Audit `src/index.ts` and `vite.config.ts` so the final runtime surface is exactly `createCompositor`, `effects`, `createMeter`, `checkMedia`, and `Ghost`, with supporting types exported using `type`. Keep all renderers, frame helpers, luminance maths, `FlashMeter`, random, meter engine, and budget internals out of the barrel. Build one browser-compatible ES module plus declarations with no runtime dependencies or network calls.
+- [x] 9. Finalise the five-export package and traceability checks
+  - [x] 9.1 Audit `src/index.ts` and `vite.config.ts` so the final runtime surface is exactly `createCompositor`, `effects`, `createMeter`, `checkMedia`, and `Ghost`, with supporting types exported using `type`. Keep all renderers, frame helpers, luminance maths, `FlashMeter`, random, meter engine, and budget internals out of the barrel. Build one browser-compatible ES module plus declarations with no runtime dependencies or network calls.
     - Verify: `pnpm build` succeeds and `dist/` contains the single ES module entry and declarations; the fallback decoder is bundled.
     - _Requirements: 2.4, 9.1, 9.2, 9.3, 9.4_
-  - [ ]* 9.2 Create `tests/publicApi.test.ts` with Properties 17 and 18.
+  - [x]* 9.2 Create `tests/publicApi.test.ts` with Properties 17 and 18.
     - **Property 17: The public surface is exactly the five-value API.** Assert every required public name exists with the expected runtime type and every internal name (`FlashMeter`, `renderLightning`, `renderGlitch`, `createFrame`, `fillFrame`, `paintFrame`, `relativeLuminance`, `mulberry32`, and the budget boundary) is absent.
     - **Validates: Requirements 9.1, 9.2**
     - **Property 18: Shipped source is browser-only and offline.** Scan every `src/**/*.ts` file for `node:` imports, `require(`, `fetch(`, and `XMLHttpRequest`; smoke-test the one-ES-module build, declaration output, bundled fallback, and absence of runtime dependencies.
     - **Validates: Requirements 9.3, 9.4**
     - _Requirements: 2.4, 9.1, 9.2, 9.3, 9.4_
-  - [ ]* 9.3 Create `tests/traceability.test.ts` with Property 20 for the implemented baseline: scan `tests/**/*.test.ts` for requirement ids R1-R3 and R5-R9 and check the shared non-vacuous-rendering guard convention. Explicitly report R4 as deferred rather than silently omitting it; Task 10 extends this check to R4 when its named tests land. Also assert the preserved combined baseline keeps fixed seed `1547233070`.
+  - [x]* 9.3 Create `tests/traceability.test.ts` with Property 20 for the implemented baseline: scan `tests/**/*.test.ts` for requirement ids R1-R3 and R5-R9 and check the shared non-vacuous-rendering guard convention. Explicitly report R4 as deferred rather than silently omitting it; Task 10 extends this check to R4 when its named tests land. Also assert the preserved combined baseline keeps fixed seed `1547233070`.
     - **Property 20: Requirement-linked tests are discoverable.** Every non-deferred requirement has at least one test whose name includes its id, rendered-output flash-count properties use the non-vacuous guard, and the expected-failure seed remains fixed. Task 10 removes the R4 deferral and requires the complete R1-R9 set.
     - **Validates: Requirements 10.1, 10.3, 10.5, 10.6**
     - Verify: `pnpm typecheck`, `pnpm build`, and all tests except the expected combined property failure pass. Keep `combined.property.test.ts` unchanged.
