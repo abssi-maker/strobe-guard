@@ -66,14 +66,14 @@ Requirement 4 is deliberately not implemented by Tasks 1-9. `tests/combined.prop
     - **Validates: Requirements 10.2**
     - _Requirements: 10.2, 10.4_
 
-- [ ] 4. Add reduced-motion static rendering and live preference changes
-  - [~] 4.1 Extend `src/effects.ts` with the internal static-render hook. Each effect uses the same deterministic renderer at fixed time `startMs + durationMs / 2`; do not use wall-clock time or `Math.random`.
+- [x] 4. Add reduced-motion static rendering and live preference changes
+  - [x] 4.1 Extend `src/effects.ts` with the internal static-render hook. Each effect uses the same deterministic renderer at fixed time `startMs + durationMs / 2`; do not use wall-clock time or `Math.random`.
     - Verify: each effect's static frame is byte-identical across repeated calls and normal rendering remains non-vacuous.
     - _Requirements: 8.1, 8.2_
-  - [~] 4.2 Extend `src/compositor.ts` with `config.reducedMotion` override and `matchMedia('(prefers-reduced-motion: reduce)')` support, including legacy listeners where needed. A change only updates state; the next `render` uses the new mode without reconstruction. Reduced mode calls every effect's static renderer and still paints/samples once per render.
+  - [x] 4.2 Extend `src/compositor.ts` with `config.reducedMotion` override and `matchMedia('(prefers-reduced-motion: reduce)')` support, including legacy listeners where needed. A change only updates state; the next `render` uses the new mode without reconstruction. Reduced mode calls every effect's static renderer and still paints/samples once per render.
     - Verify: unavailable `matchMedia` defaults to false; preference toggles apply on the immediately following frame; `destroy()` removes listeners.
     - _Requirements: 8.1, 8.2, 8.3_
-  - [ ]* 4.3 Extend `tests/compositor.test.ts` with Properties 15 and 16.
+  - [x]* 4.3 Extend `tests/compositor.test.ts` with Properties 15 and 16.
     - **Property 15: Reduced-motion output is a static frame.** For arbitrary effect lists and sample times, assert all reduced-motion frames are byte-identical and the meter reports zero general/red flashes. First render the same effects normally and assert changed pixels so the property cannot pass on blank output.
     - **Validates: Requirements 8.1, 8.2, 10.3**
     - **Property 16: A preference change applies on the next frame.** Toggle a fake media query in both directions and assert the first frame after each toggle equals the corresponding static or animated frame without recreating the compositor.

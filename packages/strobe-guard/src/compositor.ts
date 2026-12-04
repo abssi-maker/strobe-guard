@@ -1,4 +1,4 @@
-import { EFFECT_RENDER, type Effect } from './effects';
+import { EFFECT_RENDER, EFFECT_RENDER_STATIC, type Effect } from './effects';
 import {
   type Canvas2dContext,
   type RgbaFrame,
@@ -57,7 +57,19 @@ interface FrameSession {
 }
 
 type EffectRenderer = (frame: RgbaFrame, timeMs: number, frameDurationMs: number) => void;
-type RenderableEffect = Effect & { [EFFECT_RENDER]: EffectRenderer };
+type StaticEffectRenderer = (frame: RgbaFrame) => void;
+type RenderableEffect = Effect & {
+  [EFFECT_RENDER]: EffectRenderer;
+  [EFFECT_RENDER_STATIC]: StaticEffectRenderer;
+};
+
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
+interface ReducedMotionPreference {
+  readonly matches: boolean;
+  /** Removes the media-query change listener. */
+  readonly unsubscribe: () => void;
+}
 
 /**
  * Module-private canvas frame sessions. `createMeter` joins the same session
@@ -73,6 +85,58 @@ function frameSessionFor(canvas: HTMLCanvasElement | OffscreenCanvas): FrameSess
     frameSessions.set(canvas, session);
   }
   return session;
+}
+
+/**
+ * Reads the reduced-motion media query and listens for changes.
+ *
+ * Returns null when `matchMedia` is unavailable or unusable, so reduced motion
+ * defaults to false. Modern `addEventListener` is preferred; the deprecated
+ * `addListener` path keeps older Safari working. The listener only updates the
+ * caller's flag; the next render observes it.
+ */
+function observeReducedMotion(
+  onChange: (matches: boolean) => void,
+): ReducedMotionPreference | null {
+  if (typeof globalThis.matchMedia !== 'function') {
+    return null;
+  }
+
+  let query: MediaQueryList;
+  try {
+    query = globalThis.matchMedia(REDUCED_MOTION_QUERY);
+  } catch {
+    return null;
+  }
+
+  const listener = (event: MediaQueryListEvent): void => {
+    onChange(typeof event?.matches === 'boolean' ? event.matches : query.matches);
+  };
+
+  if (
+    typeof query.addEventListener === 'function' &&
+    typeof query.removeEventListener === 'function'
+  ) {
+    query.addEventListener('change', listener);
+    return {
+      matches: query.matches,
+      unsubscribe: () => {
+        query.removeEventListener('change', listener);
+      },
+    };
+  }
+
+  if (typeof query.addListener === 'function' && typeof query.removeListener === 'function') {
+    query.addListener(listener);
+    return {
+      matches: query.matches,
+      unsubscribe: () => {
+        query.removeListener(listener);
+      },
+    };
+  }
+
+  return { matches: query.matches, unsubscribe: () => {} };
 }
 
 /**
@@ -145,6 +209,23 @@ export function createCompositor(
   let lastTimestampMs: number | null = null;
   let destroyed = false;
 
+  // An explicit config override wins and ignores the media query entirely.
+  // Otherwise follow the OS/browser preference; a change only updates the
+  // flag, and the next render observes it.
+  const reducedMotionOverride = config.reducedMotion;
+  let reducedMotion = reducedMotionOverride ?? false;
+  let stopMotionPreference: (() => void) | null = null;
+
+  if (reducedMotionOverride === undefined) {
+    const preference = observeReducedMotion((matches) => {
+      reducedMotion = matches;
+    });
+    if (preference !== null) {
+      reducedMotion = preference.matches;
+      stopMotionPreference = preference.unsubscribe;
+    }
+  }
+
   const add = (effect: Effect): void => {
     assertRenderableEffect(effect);
     registered.push(effect);
@@ -166,9 +247,17 @@ export function createCompositor(
 
     // One shared frame: reset to opaque black, apply effects left-to-right,
     // then paint exactly once. The meter sees this composited canvas only.
+    // Reduced motion swaps only the per-effect hook, so the static frame is
+    // still composited, painted, and sampled exactly once per render.
     fillFrame(frame, 0, 0, 0);
-    for (const effect of registered) {
-      effect[EFFECT_RENDER](frame, timestampMs, frameDurationMs);
+    if (reducedMotion) {
+      for (const effect of registered) {
+        effect[EFFECT_RENDER_STATIC](frame);
+      }
+    } else {
+      for (const effect of registered) {
+        effect[EFFECT_RENDER](frame, timestampMs, frameDurationMs);
+      }
     }
     paintFrame(context, frame);
 
@@ -182,6 +271,8 @@ export function createCompositor(
       return;
     }
     destroyed = true;
+    stopMotionPreference?.();
+    stopMotionPreference = null;
 
     if (frameSessions.get(canvas) === session) {
       frameSessions.delete(canvas);
@@ -190,9 +281,8 @@ export function createCompositor(
 
   return {
     canvas,
-    // Task 4.2 adds the config override and matchMedia tracking.
     get reducedMotion(): boolean {
-      return false;
+      return reducedMotion;
     },
     add,
     render,
@@ -201,10 +291,17 @@ export function createCompositor(
 }
 
 function assertRenderableEffect(effect: unknown): asserts effect is RenderableEffect {
+  if (typeof effect !== 'object' || effect === null) {
+    throw new TypeError('Effects must be created by effects.lightning() or effects.glitch()');
+  }
+
+  const candidate = effect as {
+    [EFFECT_RENDER]?: unknown;
+    [EFFECT_RENDER_STATIC]?: unknown;
+  };
   if (
-    typeof effect !== 'object' ||
-    effect === null ||
-    typeof (effect as { [EFFECT_RENDER]?: unknown })[EFFECT_RENDER] !== 'function'
+    typeof candidate[EFFECT_RENDER] !== 'function' ||
+    typeof candidate[EFFECT_RENDER_STATIC] !== 'function'
   ) {
     throw new TypeError('Effects must be created by effects.lightning() or effects.glitch()');
   }

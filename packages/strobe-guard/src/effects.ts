@@ -39,8 +39,17 @@ export interface GlitchEffectOptions {
  */
 export const EFFECT_RENDER = Symbol('strobe-guard.effect.render');
 
+/**
+ * Internal static-render hook used for reduced-motion output. The frame is
+ * rendered at a fixed effect-local time, so it is byte-identical at every
+ * sample time. Exported only so the compositor can invoke it; it is
+ * deliberately not re-exported from the package entry point.
+ */
+export const EFFECT_RENDER_STATIC = Symbol('strobe-guard.effect.renderStatic');
+
 interface EffectImpl extends Effect {
   [EFFECT_RENDER](frame: RgbaFrame, timeMs: number, frameDurationMs: number): void;
+  [EFFECT_RENDER_STATIC](frame: RgbaFrame): void;
 }
 
 /**
@@ -56,12 +65,16 @@ export const effects: {
     assertStartMs(startMs);
 
     const strike: LightningStrike = Object.freeze({ startMs });
+    const staticTimeMs = startMs + LIGHTNING_STRIKE_DURATION_MS / 2;
     const effect: EffectImpl = {
       kind: 'lightning',
       startMs,
       durationMs: LIGHTNING_STRIKE_DURATION_MS,
       [EFFECT_RENDER](frame: RgbaFrame, timeMs: number, _frameDurationMs: number): void {
         renderLightning(frame, timeMs, [strike]);
+      },
+      [EFFECT_RENDER_STATIC](frame: RgbaFrame): void {
+        renderLightning(frame, staticTimeMs, [strike]);
       },
     };
 
@@ -73,12 +86,18 @@ export const effects: {
     assertDurationMs(durationMs);
 
     const interval: GlitchInterval = Object.freeze({ startMs, durationMs });
+    const staticTimeMs = startMs + durationMs / 2;
     const effect: EffectImpl = {
       kind: 'glitch',
       startMs,
       durationMs,
       [EFFECT_RENDER](frame: RgbaFrame, timeMs: number, frameDurationMs: number): void {
         renderGlitch(frame, timeMs, [interval], frameDurationMs);
+      },
+      [EFFECT_RENDER_STATIC](frame: RgbaFrame): void {
+        // The static hook has no time or frame-duration input: the default
+        // 60 fps frame duration keeps the representative frame deterministic.
+        renderGlitch(frame, staticTimeMs, [interval]);
       },
     };
 

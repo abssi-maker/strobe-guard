@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { EFFECT_RENDER, effects, type Effect } from '../src/effects';
+import { EFFECT_RENDER, EFFECT_RENDER_STATIC, effects, type Effect } from '../src/effects';
 import { type RgbaFrame, createFrame } from '../src/frame';
 import { renderGlitch } from '../src/glitch';
 import { LIGHTNING_STRIKE_DURATION_MS, renderLightning } from '../src/lightning';
@@ -13,6 +13,7 @@ const FRAME_DURATION_MS = 1000 / 60;
 
 interface EffectImpl extends Effect {
   [EFFECT_RENDER](frame: RgbaFrame, timeMs: number, frameDurationMs: number): void;
+  [EFFECT_RENDER_STATIC](frame: RgbaFrame): void;
 }
 
 function renderEffect(
@@ -22,6 +23,10 @@ function renderEffect(
   frameDurationMs: number = FRAME_DURATION_MS,
 ): void {
   (effect as EffectImpl)[EFFECT_RENDER](frame, timeMs, frameDurationMs);
+}
+
+function renderStaticEffect(effect: Effect, frame: RgbaFrame): void {
+  (effect as EffectImpl)[EFFECT_RENDER_STATIC](frame);
 }
 
 /** A deterministic non-uniform image so glitch shifts are visible. */
@@ -223,10 +228,96 @@ describe('determinism across repeated renders', () => {
   });
 });
 
+describe('static rendering', () => {
+  it('R8.1/R8.2: lightning static frames are byte-identical across repeated calls', () => {
+    const effect = effects.lightning({ startMs: 250 });
+    const first = createFrame(WIDTH, HEIGHT);
+    const second = createFrame(WIDTH, HEIGHT);
+    const initial = first.data.slice();
+
+    renderStaticEffect(effect, first);
+    renderStaticEffect(effect, second);
+    renderStaticEffect(effect, first);
+
+    // Guard against a vacuous pass: the static strike must actually draw.
+    expect(framesEqual(first.data, initial)).toBe(false);
+    expect(framesEqual(first.data, second.data)).toBe(true);
+  });
+
+  it('R8.1/R8.2: lightning static frames use the renderer at startMs + durationMs / 2', () => {
+    const effect = effects.lightning({ startMs: 250 });
+    const actual = createFrame(WIDTH, HEIGHT);
+    const expected = createFrame(WIDTH, HEIGHT);
+
+    renderStaticEffect(effect, actual);
+    renderLightning(expected, 250 + LIGHTNING_STRIKE_DURATION_MS / 2, [{ startMs: 250 }]);
+
+    expect(framesEqual(actual.data, expected.data)).toBe(true);
+  });
+
+  it('R8.1/R8.2: glitch static frames are byte-identical from the same source', () => {
+    const effect = effects.glitch({ startMs: 100, durationMs: 300 });
+    const source = patternedFrame();
+    const first = copyOf(source);
+    const second = copyOf(source);
+
+    renderStaticEffect(effect, first);
+    renderStaticEffect(effect, second);
+    // Re-render from the same source: glitch mutates its input in place, so
+    // the compositor's reset-before-render behaviour is what makes it static.
+    first.data.set(source.data);
+    renderStaticEffect(effect, first);
+
+    // Guard against a vacuous pass: the static glitch must actually slice.
+    expect(framesEqual(first.data, source.data)).toBe(false);
+    expect(framesEqual(first.data, second.data)).toBe(true);
+  });
+
+  it('R8.1/R8.2: glitch static frames use the renderer at startMs + durationMs / 2', () => {
+    const effect = effects.glitch({ startMs: 100, durationMs: 300 });
+    const source = patternedFrame();
+    const actual = copyOf(source);
+    const expected = copyOf(source);
+
+    renderStaticEffect(effect, actual);
+    renderGlitch(expected, 100 + 300 / 2, [{ startMs: 100, durationMs: 300 }]);
+
+    expect(framesEqual(actual.data, expected.data)).toBe(true);
+  });
+
+  it('R8.1/R8.2: static frames are deterministic for arbitrary effect options', {
+    timeout: 30_000,
+  }, () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom('lightning', 'glitch'),
+        fc.integer({ min: 0, max: 5000 }),
+        fc.integer({ min: 1, max: 1000 }),
+        (kind, startMs, durationMs) => {
+          const effect =
+            kind === 'lightning'
+              ? effects.lightning({ startMs })
+              : effects.glitch({ startMs, durationMs });
+          const source = patternedFrame();
+          const first = copyOf(source);
+          const second = copyOf(source);
+
+          renderStaticEffect(effect, first);
+          renderStaticEffect(effect, second);
+
+          expect(framesEqual(first.data, second.data)).toBe(true);
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
+});
+
 describe('public surface', () => {
   it('R9.2: the barrel exposes effects without internal renderer hooks', () => {
     expect(publicApi.effects).toBe(effects);
     expect(publicApi).not.toHaveProperty('EFFECT_RENDER');
+    expect(publicApi).not.toHaveProperty('EFFECT_RENDER_STATIC');
     expect(publicApi).not.toHaveProperty('renderLightning');
     expect(publicApi).not.toHaveProperty('renderGlitch');
   });

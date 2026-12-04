@@ -176,6 +176,16 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796382710286
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796384798996
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796384946530
       }
     ],
     "4.2 Extend `src/compositor.ts` with `config.reducedMotion` override and `matchMedia('(prefers-reduced-motion: reduce)')` support, including legacy listeners where needed. A change only updates state; the next `render` uses the new mode without reconstruction. Reduced mode calls every effect's static renderer and still paints/samples once per render.": [
@@ -183,6 +193,16 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796382710328
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796384968950
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796385168171
       }
     ],
     "5. Checkpoint - verify the pre-media baseline": [
@@ -350,6 +370,25 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796384763213
+      }
+    ],
+    "4. Add reduced-motion static rendering and live preference changes": [
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796385168294
+      }
+    ],
+    "4.3 Extend `tests/compositor.test.ts` with Properties 15 and 16.": [
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796385185725
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796385406597
       }
     ]
   }

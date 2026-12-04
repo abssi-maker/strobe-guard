@@ -2,6 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { CompositorError, createCompositor } from '../src/compositor';
 import { type Effect, effects } from '../src/effects';
+import { createMeter } from '../src/meter';
 import { type RgbaFrame, createFrame, fillFrame } from '../src/frame';
 import { renderGlitch } from '../src/glitch';
 import { LIGHTNING_STRIKE_DURATION_MS, renderLightning } from '../src/lightning';
@@ -23,6 +24,8 @@ interface Scene {
   readonly height: number;
   readonly frameDurationMs: number;
   readonly specs: readonly EffectSpec[];
+  /** One timestamp per effect at which that effect is guaranteed to draw. */
+  readonly visibleTimes: readonly number[];
   readonly times: readonly number[];
 }
 
@@ -47,47 +50,56 @@ const effectSpec: fc.Arbitrary<EffectSpec> = fc.oneof(
  * is guaranteed to draw. Glitch times land in its opening white-band frames;
  * lightning is visible at any age. This keeps the non-vacuity guard real.
  */
-const scene: fc.Arbitrary<Scene> = fc
-  .record({
-    width: fc.integer({ min: 8, max: 96 }),
-    height: fc.integer({ min: 8, max: 72 }),
-    frameDurationMs: fc.constantFrom(1000 / 30, 1000 / 60, 1000 / 120),
-    specs: fc.array(effectSpec, { maxLength: MAX_EFFECTS }),
-    extraTimes: fc.array(fc.integer({ min: 0, max: MAX_START_MS + MAX_GLITCH_DURATION_MS }), {
-      maxLength: MAX_EXTRA_TIMES,
-    }),
-  })
-  .chain((base) => {
-    const visibleTimes = base.specs.map((spec) => {
-      if (spec.kind === 'lightning') {
+function createScene(minEffects: number): fc.Arbitrary<Scene> {
+  return fc
+    .record({
+      width: fc.integer({ min: 8, max: 96 }),
+      height: fc.integer({ min: 8, max: 72 }),
+      frameDurationMs: fc.constantFrom(1000 / 30, 1000 / 60, 1000 / 120),
+      specs: fc.array(effectSpec, { minLength: minEffects, maxLength: MAX_EFFECTS }),
+      extraTimes: fc.array(
+        fc.integer({ min: 0, max: MAX_START_MS + MAX_GLITCH_DURATION_MS }),
+        {
+          maxLength: MAX_EXTRA_TIMES,
+        },
+      ),
+    })
+    .chain((base) => {
+      const visibleTimeArbs = base.specs.map((spec) => {
+        if (spec.kind === 'lightning') {
+          return fc
+            .integer({ min: 0, max: spec.durationMs - 1 })
+            .map((ageMs) => spec.startMs + ageMs);
+        }
+
+        // Glitch only changes a black frame during its opening pulse frames.
+        const visibleWindowMs = Math.max(
+          1,
+          Math.min(spec.durationMs, Math.ceil(base.frameDurationMs * GLITCH_PULSE_FRAMES)),
+        );
         return fc
-          .integer({ min: 0, max: spec.durationMs - 1 })
+          .integer({ min: 0, max: visibleWindowMs - 1 })
           .map((ageMs) => spec.startMs + ageMs);
-      }
+      });
 
-      // Glitch only changes a black frame during its opening pulse frames.
-      const visibleWindowMs = Math.max(
-        1,
-        Math.min(spec.durationMs, Math.ceil(base.frameDurationMs * GLITCH_PULSE_FRAMES)),
-      );
-      return fc
-        .integer({ min: 0, max: visibleWindowMs - 1 })
-        .map((ageMs) => spec.startMs + ageMs);
+      const visibleTimesArb: fc.Arbitrary<number[]> =
+        visibleTimeArbs.length === 0
+          ? fc.constant([])
+          : fc.tuple(...visibleTimeArbs).map((times) => [...times]);
+
+      return visibleTimesArb.map((visibleTimes) => ({
+        width: base.width,
+        height: base.height,
+        frameDurationMs: base.frameDurationMs,
+        specs: base.specs,
+        visibleTimes,
+        times: [...visibleTimes, ...base.extraTimes].sort((a, b) => a - b),
+      }));
     });
+}
 
-    const visibleTimesArb: fc.Arbitrary<number[]> =
-      visibleTimes.length === 0
-        ? fc.constant([])
-        : fc.tuple(...visibleTimes).map((times) => [...times]);
-
-    return visibleTimesArb.map((times) => ({
-      width: base.width,
-      height: base.height,
-      frameDurationMs: base.frameDurationMs,
-      specs: base.specs,
-      times: [...times, ...base.extraTimes].sort((a, b) => a - b),
-    }));
-  });
+const scene = createScene(0);
+const sceneWithEffects = createScene(1);
 
 function toEffect(spec: EffectSpec): Effect {
   return spec.kind === 'lightning'
@@ -123,6 +135,102 @@ function renderModel(
 
 function asCanvas(fake: FakeCanvas): HTMLCanvasElement {
   return fake as unknown as HTMLCanvasElement;
+}
+
+/**
+ * Renders one reference frame through a throwaway compositor with an explicit
+ * reduced-motion mode. Used to compare the first frame after a preference
+ * toggle against the corresponding static or animated frame.
+ */
+function renderReferenceFrame(
+  width: number,
+  height: number,
+  frameDurationMs: number,
+  specs: readonly EffectSpec[],
+  timeMs: number,
+  reducedMotion: boolean,
+): Uint8ClampedArray {
+  const fake = createFakeCanvas(4, 4);
+  const compositor = createCompositor(asCanvas(fake), {
+    width,
+    height,
+    frameDurationMs,
+    reducedMotion,
+    effects: specs.map(toEffect),
+  });
+
+  try {
+    compositor.render(timeMs);
+    return fake.snapshot();
+  } finally {
+    compositor.destroy();
+  }
+}
+
+interface FakeMediaQuery {
+  readonly media: string;
+  readonly matches: boolean;
+  addEventListener(
+    type: string,
+    listener: (event: { readonly matches: boolean }) => void,
+  ): void;
+  removeEventListener(
+    type: string,
+    listener: (event: { readonly matches: boolean }) => void,
+  ): void;
+  setMatches(matches: boolean): void;
+}
+
+/** Minimal MediaQueryList double that can emit change events on demand. */
+function createFakeMediaQuery(media: string, initialMatches: boolean): FakeMediaQuery {
+  let matches = initialMatches;
+  const listeners = new Set<(event: { readonly matches: boolean }) => void>();
+
+  return {
+    media,
+    get matches(): boolean {
+      return matches;
+    },
+    addEventListener(type, listener): void {
+      if (type === 'change') {
+        listeners.add(listener);
+      }
+    },
+    removeEventListener(type, listener): void {
+      if (type === 'change') {
+        listeners.delete(listener);
+      }
+    },
+    setMatches(nextMatches): void {
+      matches = nextMatches;
+      for (const listener of [...listeners]) {
+        listener({ matches });
+      }
+    },
+  };
+}
+
+/** Installs a fake `matchMedia` for the duration of `run`, then restores it. */
+function withFakeMatchMedia<T>(query: FakeMediaQuery, run: () => T): T {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'matchMedia');
+  Object.defineProperty(globalThis, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (media: string): MediaQueryList =>
+      (media === query.media
+        ? query
+        : createFakeMediaQuery(media, false)) as unknown as MediaQueryList,
+  });
+
+  try {
+    return run();
+  } finally {
+    if (descriptor === undefined) {
+      Reflect.deleteProperty(globalThis, 'matchMedia');
+    } else {
+      Object.defineProperty(globalThis, 'matchMedia', descriptor);
+    }
+  }
 }
 
 describe('compositor', () => {
@@ -314,5 +422,136 @@ describe('compositor', () => {
     expect(() => compositor.destroy()).not.toThrow();
     expect(() => compositor.render(Number.NaN)).not.toThrow();
     expect(fake.paintCount).toBe(1);
+  });
+
+  // Feature: strobe-guard-core, Property 15: Reduced-motion output is a static frame.
+  it('R8: reduced-motion output is a static frame with zero flashes', { timeout: 30_000 }, () => {
+    fc.assert(
+      fc.property(sceneWithEffects, ({ width, height, frameDurationMs, specs, times }) => {
+        const registered = specs.map(toEffect);
+
+        // Non-vacuity guard: the same effects must draw in normal mode.
+        const normalFake = createFakeCanvas(4, 4);
+        const normal = createCompositor(asCanvas(normalFake), {
+          width,
+          height,
+          frameDurationMs,
+          reducedMotion: false,
+          effects: registered,
+        });
+        const opaqueBlack = createFrame(width, height);
+        let changed = false;
+        try {
+          for (const timeMs of times) {
+            normal.render(timeMs);
+            if (!framesEqual(normalFake.snapshot(), opaqueBlack.data)) {
+              changed = true;
+            }
+          }
+        } finally {
+          normal.destroy();
+        }
+        expect(changed, 'normal rendering must change pixels').toBe(true);
+
+        const fake = createFakeCanvas(4, 4);
+        const compositor = createCompositor(asCanvas(fake), {
+          width,
+          height,
+          frameDurationMs,
+          reducedMotion: true,
+          effects: registered,
+        });
+        const meter = createMeter(asCanvas(fake));
+
+        try {
+          let firstFrame: Uint8ClampedArray | null = null;
+          for (const timeMs of times) {
+            compositor.render(timeMs);
+            const frame = fake.snapshot();
+            if (firstFrame === null) {
+              firstFrame = frame;
+            } else {
+              expect(
+                framesEqual(frame, firstFrame),
+                `reduced-motion frame changed at ${timeMs} ms`,
+              ).toBe(true);
+            }
+          }
+
+          const report = meter.report();
+          expect(report.maxGeneralPerSecond).toBe(0);
+          expect(report.maxRedPerSecond).toBe(0);
+        } finally {
+          compositor.destroy();
+        }
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  // Feature: strobe-guard-core, Property 16: A preference change applies on the next frame.
+  it('R8: a preference change applies on the next frame', { timeout: 30_000 }, () => {
+    const query = createFakeMediaQuery('(prefers-reduced-motion: reduce)', false);
+
+    withFakeMatchMedia(query, () => {
+      fc.assert(
+        fc.property(
+          sceneWithEffects,
+          ({ width, height, frameDurationMs, specs, visibleTimes }) => {
+            const probeTime = visibleTimes[0]!;
+            const animatedReference = renderReferenceFrame(
+              width,
+              height,
+              frameDurationMs,
+              specs,
+              probeTime,
+              false,
+            );
+            // Static output must not depend on the render timestamp.
+            const staticReference = renderReferenceFrame(
+              width,
+              height,
+              frameDurationMs,
+              specs,
+              probeTime + 1,
+              true,
+            );
+
+            // The toggle is only observable when the two modes differ.
+            fc.pre(!framesEqual(animatedReference, staticReference));
+
+            query.setMatches(false);
+            const fake = createFakeCanvas(4, 4);
+            const compositor = createCompositor(asCanvas(fake), {
+              width,
+              height,
+              frameDurationMs,
+              effects: specs.map(toEffect),
+            });
+
+            try {
+              compositor.render(probeTime);
+              expect(compositor.reducedMotion).toBe(false);
+              expect(framesEqual(fake.snapshot(), animatedReference)).toBe(true);
+
+              // No recreation: the same compositor must use the new mode on
+              // the very next render.
+              query.setMatches(true);
+              expect(compositor.reducedMotion).toBe(true);
+              compositor.render(probeTime);
+              expect(framesEqual(fake.snapshot(), staticReference)).toBe(true);
+
+              query.setMatches(false);
+              expect(compositor.reducedMotion).toBe(false);
+              compositor.render(probeTime);
+              expect(framesEqual(fake.snapshot(), animatedReference)).toBe(true);
+            } finally {
+              compositor.destroy();
+            }
+          },
+        ),
+        { numRuns: 100 },
+      );
+    });
   });
 });
