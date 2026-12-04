@@ -34,11 +34,18 @@ describe('live combined meter panel', () => {
           `general flashes: ${report.maxGeneralPerSecond}`,
         );
         expect(model.redText).toBe(`red flashes: ${report.maxRedPerSecond}`);
-        expect(model.areaText).toBe(
-          report.areaExceeded
-            ? 'flashing area over threshold'
-            : 'flashing area within threshold',
-        );
+        const countersWithinLimits =
+          report.maxGeneralPerSecond <= 3 && report.maxRedPerSecond <= 3;
+        const expectedAreaText = !report.areaExceeded
+          ? 'flashing area within threshold'
+          : countersWithinLimits
+            ? 'flashing area is large; allowed because general and red flashes are 3 or fewer per second'
+            : 'flashing area is large; general or red flashes exceed 3 per second';
+        expect(model.areaText).toBe(expectedAreaText);
+        if (report.areaExceeded && countersWithinLimits) {
+          expect(model.areaText).toContain('allowed');
+          expect(model.areaText).toContain('3 or fewer');
+        }
         expect(model.statusText).toContain(
           'checks against the WCAG 2.3.1 flash limits',
         );

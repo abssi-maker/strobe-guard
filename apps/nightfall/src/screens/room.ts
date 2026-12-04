@@ -3,6 +3,7 @@ import { type MeterPanelElements } from './meterPanel';
 
 export interface RoomScene {
   readonly element: HTMLElement;
+  readonly background: HTMLImageElement;
   readonly canvas: HTMLCanvasElement;
   readonly objectButtons: readonly HTMLButtonElement[];
   readonly stormSlider: HTMLInputElement;
@@ -23,38 +24,25 @@ function required<T extends Element>(root: ParentNode, selector: string): T {
   return element;
 }
 
-/** Builds the HTML/CSS/SVG room. The canvas is only the effects layer. */
+/** Builds the painted room. The canvas is only the effects layer. */
 export function createRoomScene(config: NightfallConfig): RoomScene {
   const element = document.createElement('section');
   element.className = 'room';
   element.setAttribute('aria-label', 'Haunted manor room');
   element.innerHTML = `
     <div class="room__scene" data-scene>
-      <div class="storm-window" aria-hidden="true">
-        <div class="storm-window__cloud"></div>
-        <div class="storm-window__rain"></div>
-      </div>
-      <svg class="room__decor decor-drift" viewBox="0 0 960 540" aria-hidden="true">
-        <path d="M40 470 L180 160 L320 470 Z" fill="currentColor" opacity="0.16" />
-        <path d="M650 470 L800 130 L930 470 Z" fill="currentColor" opacity="0.12" />
-        <rect x="420" y="80" width="120" height="180" rx="60" fill="none" stroke="currentColor" stroke-width="8" opacity="0.2" />
-      </svg>
+      <img class="room__background" src="./room.png" alt="" draggable="false" />
       <div class="fog fog--one" aria-hidden="true"></div>
       <div class="fog fog--two" aria-hidden="true"></div>
       <div class="haunted-ghost" data-haunted-ghost aria-hidden="true"></div>
-      <div class="candle candle--left" data-candle aria-hidden="true">
-        <span class="candle__body"></span>
-      </div>
-      <div class="candle candle--right" aria-hidden="true">
-        <span class="candle__body"></span>
-      </div>
+      <div data-candle aria-hidden="true" hidden></div>
       <div class="room__objects" data-objects role="group" aria-label="Search the room">
-        <button type="button" class="scene-object" data-object-id="clock">Clock</button>
-        <button type="button" class="scene-object" data-object-id="portrait">Portrait</button>
-        <button type="button" class="scene-object" data-object-id="cabinet">Cabinet</button>
-        <button type="button" class="scene-object" data-object-id="mirror">Mirror</button>
-        <button type="button" class="scene-object" data-object-id="bookshelf">Bookshelf</button>
-        <button type="button" class="scene-object" data-object-id="chest">Chest</button>
+        <button type="button" class="scene-object" data-object-id="clock" aria-label="Clock" style="--object-left: 3%; --object-right: 11%; --object-top: 15%; --object-bottom: 78%;">Clock</button>
+        <button type="button" class="scene-object" data-object-id="portrait" aria-label="Portrait" style="--object-left: 13%; --object-right: 25%; --object-top: 15%; --object-bottom: 78%;">Portrait</button>
+        <button type="button" class="scene-object" data-object-id="cabinet" aria-label="Cabinet" style="--object-left: 26%; --object-right: 38%; --object-top: 15%; --object-bottom: 78%;">Cabinet</button>
+        <button type="button" class="scene-object" data-object-id="mirror" aria-label="Mirror" style="--object-left: 60%; --object-right: 70%; --object-top: 15%; --object-bottom: 78%;">Mirror</button>
+        <button type="button" class="scene-object" data-object-id="bookshelf" aria-label="Bookshelf" style="--object-left: 70%; --object-right: 84%; --object-top: 15%; --object-bottom: 78%;">Bookshelf</button>
+        <button type="button" class="scene-object" data-object-id="chest" aria-label="Chest" style="--object-left: 84%; --object-right: 96%; --object-top: 15%; --object-bottom: 78%;">Chest</button>
       </div>
       <canvas class="effects-layer" aria-hidden="true"></canvas>
     </div>
@@ -64,10 +52,14 @@ export function createRoomScene(config: NightfallConfig): RoomScene {
       <p class="hud__response" data-search-response aria-live="polite"></p>
       <div class="storm-control">
         <label for="storm-intensity">Storm</label>
-        <input id="storm-intensity" data-storm type="range" />
+        <div class="storm-control__control">
+          <input id="storm-intensity" data-storm type="range" />
+          <span class="storm-control__endpoints" aria-hidden="true">
+            <span>calm</span>
+            <span>maximum</span>
+          </span>
+        </div>
         <output data-storm-value for="storm-intensity"></output>
-        <span class="storm-control__endpoint">calm</span>
-        <span class="storm-control__endpoint">maximum</span>
       </div>
     </div>
     <section class="meter" aria-label="Flash meter">
@@ -94,6 +86,7 @@ export function createRoomScene(config: NightfallConfig): RoomScene {
 
   return {
     element,
+    background: required<HTMLImageElement>(element, '.room__background'),
     canvas: required<HTMLCanvasElement>(element, '.effects-layer'),
     objectButtons: Array.from(
       element.querySelectorAll<HTMLButtonElement>('[data-object-id]'),

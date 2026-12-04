@@ -15,7 +15,9 @@ import {
 } from '../logic/game';
 import {
   type BudgetGhostController,
+  type GhostPresenter,
   createBudgetGhostController,
+  createLazyGhostPresenter,
 } from './budgetGhost';
 import { setMeterPanelVisible, updateMeterPanel } from './meterPanel';
 import { type RoomScene, createRoomScene } from './room';
@@ -49,18 +51,21 @@ export function mountGameScreen(options: GameScreenOptions): GameScreen {
   const meter = createMeter(room.canvas);
   meter.reset();
 
-  let ghost: Ghost | null = null;
+  let ghostPresenter: GhostPresenter | null = null;
   let budgetGhost: BudgetGhostController | null = null;
   try {
-    ghost = new Ghost({ host: room.ghostHost });
+    ghostPresenter = createLazyGhostPresenter(
+      room.ghostHost,
+      () => new Ghost({ host: room.ghostHost }),
+    );
     budgetGhost = createBudgetGhostController({
       compositor,
-      ghost,
+      ghost: ghostPresenter,
       host: room.ghostHost,
     });
   } catch {
     // The budget and meter still work if a DOM implementation lacks shadow DOM.
-    ghost = null;
+    ghostPresenter = null;
     budgetGhost = null;
   }
 
@@ -143,8 +148,8 @@ export function mountGameScreen(options: GameScreenOptions): GameScreen {
     room.meter.toggle.removeEventListener('click', meterToggleListener);
     budgetGhost?.destroy();
     budgetGhost = null;
-    ghost?.destroy();
-    ghost = null;
+    ghostPresenter?.destroy?.();
+    ghostPresenter = null;
     compositor.destroy();
   };
 

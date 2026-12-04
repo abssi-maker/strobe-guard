@@ -38,69 +38,42 @@ input:focus-visible {
   outline-offset: 3px;
 }
 
-.room,
-.end-screen {
-  width: min(1080px, 100%);
+.room {
+  width: min(1120px, 100%, calc((100vh - 330px) * 16 / 9));
   margin: 0 auto;
-  padding: 1rem;
+  padding: 0.5rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
 }
 
 .room__scene {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  width: 100%;
   aspect-ratio: 16 / 9;
   border: 2px solid #27314a;
   border-radius: 0.75rem;
-  background:
-    linear-gradient(180deg, #0b1326 0%, #080c16 70%, #03050a 100%);
+  background: #03050a;
   box-shadow: 0 1rem 3rem #0009;
 }
 
-.storm-window {
-  position: absolute;
-  inset: 8% 34% 28% 34%;
-  overflow: hidden;
-  border: 6px solid #1a2338;
-  border-radius: 45% 45% 0.5rem 0.5rem;
-  background: linear-gradient(180deg, #101a30, #05070f);
-}
-
-.storm-window__cloud {
-  position: absolute;
-  inset: 10% -20% auto;
-  height: 45%;
-  border-radius: 50%;
-  background: #1a2540;
-  filter: blur(8px);
-}
-
-.storm-window__rain {
+.room__background {
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(
-    105deg,
-    transparent 0 12px,
-    #8ea6c833 13px 14px,
-    transparent 15px 26px
-  );
-}
-
-.room__decor {
-  position: absolute;
-  inset: 0;
+  z-index: 0;
+  display: block;
   width: 100%;
   height: 100%;
-  color: var(--ghost);
+  object-fit: fill;
   pointer-events: none;
-}
-
-.decor-drift {
-  animation: decor-drift 28s ease-in-out infinite alternate;
+  user-select: none;
 }
 
 .fog {
   position: absolute;
+  z-index: 1;
   left: -10%;
   width: 120%;
   height: 28%;
@@ -129,17 +102,9 @@ input:focus-visible {
   }
 }
 
-@keyframes decor-drift {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(0, -1.5%, 0);
-  }
-}
-
 .haunted-ghost {
   position: absolute;
+  z-index: 2;
   top: 24%;
   left: 12%;
   width: 8%;
@@ -155,58 +120,43 @@ input:focus-visible {
   transform: translate3d(420%, 30%, 0) scale(1.25);
 }
 
-.candle {
-  position: absolute;
-  bottom: 12%;
-  width: 3%;
-  height: 18%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-
-.candle--left {
-  left: 22%;
-}
-
-.candle--right {
-  right: 22%;
-}
-
-.candle__body {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 35% 35% 12% 12%;
-  background: linear-gradient(90deg, #b77924, #f0a832 50%, #9c611c);
-  transform: scaleY(var(--candle-remaining, 1));
-  transform-origin: bottom;
-}
-
 .room__objects {
   position: absolute;
-  inset: auto 4% 4% 4%;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.5rem;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
 }
 
 .scene-object {
-  min-height: 2.75rem;
-  border: 1px solid #7d673f;
-  border-radius: 0.4rem;
-  background: #101827e6;
+  position: absolute;
+  top: var(--object-top);
+  left: var(--object-left);
+  width: calc(var(--object-right) - var(--object-left));
+  height: calc(var(--object-bottom) - var(--object-top));
+  margin: 0;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: transparent;
+  font-size: 0;
   cursor: pointer;
+  pointer-events: auto;
 }
 
 .scene-object:hover:not(:disabled) {
-  border-color: var(--candle);
-  background: #182238f2;
+  border-color: #f0a83240;
+  background: #f0a83214;
+}
+
+.scene-object:focus-visible {
+  outline: 3px solid var(--candle);
+  outline-offset: -4px;
+  background: #f0a83226;
 }
 
 .scene-object:disabled {
   cursor: default;
-  opacity: 0.7;
 }
 
 .effects-layer {
@@ -221,10 +171,10 @@ input:focus-visible {
 
 .hud {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: auto auto minmax(0, 1fr) minmax(320px, 1.4fr);
+  gap: 0.4rem 0.75rem;
   align-items: center;
-  padding: 0.75rem 0;
+  padding: 0.25rem 0;
 }
 
 .hud p {
@@ -236,17 +186,25 @@ input:focus-visible {
   font-weight: 700;
 }
 
+.hud__timer {
+  font-variant-numeric: tabular-nums;
+}
+
 .hud__response {
   min-height: 1.5em;
   color: var(--muted);
 }
 
 .storm-control {
-  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: auto minmax(120px, 1fr) auto;
-  gap: 0.5rem 0.75rem;
+  grid-template-columns: auto minmax(140px, 1fr) 3ch;
+  gap: 0.25rem 0.6rem;
   align-items: center;
+}
+
+.storm-control__control {
+  display: grid;
+  gap: 0.1rem;
 }
 
 .storm-control input[type='range'] {
@@ -254,15 +212,23 @@ input:focus-visible {
   accent-color: var(--candle);
 }
 
-.storm-control__endpoint {
+.storm-control__endpoints {
+  display: flex;
+  justify-content: space-between;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+.storm-control output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .meter {
   border: 1px solid #27314a;
   border-radius: 0.5rem;
-  padding: 0.75rem;
+  padding: 0.5rem 0.75rem;
   background: var(--night-raised);
 }
 
@@ -270,19 +236,28 @@ input:focus-visible {
   border: 1px solid #7d673f;
   border-radius: 0.35rem;
   background: transparent;
-  padding: 0.35rem 0.75rem;
+  padding: 0.25rem 0.7rem;
   cursor: pointer;
 }
 
 .meter__panel {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem 1rem;
-  margin-top: 0.5rem;
+  margin-top: 0.35rem;
 }
 
 .meter__panel p {
   margin: 0;
+}
+
+.meter__panel [data-meter-area],
+.meter__panel [data-meter-status] {
+  flex-basis: 100%;
+}
+
+.meter__panel [data-meter-status] {
+  color: var(--muted);
 }
 
 .meter__panel[hidden] {
@@ -290,13 +265,18 @@ input:focus-visible {
 }
 
 .ghost-host {
-  margin-top: 0.75rem;
+  min-height: 3.25rem;
   --strobe-ghost-background: #0c1222;
   --strobe-ghost-foreground: #f5ead6;
   --strobe-ghost-border: #f0a832;
   --strobe-ghost-accent: #f0a832;
-  --strobe-ghost-padding: 0.75rem 1rem;
+  --strobe-ghost-padding: 0.5rem 0.75rem;
   --strobe-ghost-radius: 0.4rem;
+}
+
+.ghost-host[hidden] {
+  display: block;
+  visibility: hidden;
 }
 
 .ghost-host::part(container) {
@@ -310,7 +290,7 @@ input:focus-visible {
 .screen-actions {
   display: flex;
   justify-content: center;
-  padding: 1rem;
+  padding: 0.5rem;
 }
 
 .primary-action {
@@ -330,7 +310,7 @@ input:focus-visible {
 
 .end-screen {
   max-width: 44rem;
-  margin-top: 8vh;
+  margin: 8vh auto 0;
   border: 1px solid #27314a;
   border-radius: 0.75rem;
   background: var(--night-raised);
@@ -343,19 +323,17 @@ input:focus-visible {
 }
 
 @media (max-width: 720px) {
-  .room__objects {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .hud {
+    grid-template-columns: 1fr 1fr;
   }
 
-  .hud,
-  .meter__panel {
-    grid-template-columns: 1fr;
+  .storm-control {
+    grid-column: 1 / -1;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fog,
-  .decor-drift {
+  .fog {
     animation: none;
   }
 

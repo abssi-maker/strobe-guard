@@ -38,6 +38,12 @@ const WINDOW_MS = 1000;
 const MAX_PLACEMENT_ITERATIONS = 64;
 
 /**
+ * Small scenes use the original full scheduler. The append-only cache pays
+ * off once long-running sessions start accumulating effects.
+ */
+const INCREMENTAL_BUDGET_THRESHOLD = 32;
+
+/**
  * Linearised sRGB lookup. Building the table once keeps budget simulation
  * cheap while producing exactly the same luminance values as
  * `meanRelativeLuminance`.
@@ -54,7 +60,122 @@ const LINEARISED_CHANNEL = Array.from({ length: 256 }, (_, channel) =>
  * @internal
  */
 export function createFlashBudget(): FlashBudget {
-  return { adjust };
+  let cache: BudgetCache | null = null;
+
+  return {
+    adjust(
+      effectList: readonly Effect[],
+      context: BudgetContext,
+    ): readonly Effect[] {
+      const grid = createTimeGrid(context.frameDurationMs);
+      const contextKey = `${context.width}x${context.height}@${context.frameDurationMs}`;
+
+      if (effectList.length <= INCREMENTAL_BUDGET_THRESHOLD) {
+        const adjusted = adjustFull(effectList, context, grid);
+        cache = {
+          contextKey,
+          input: effectList,
+          adjusted,
+          trace: [],
+          flashTimes: [],
+          originalOverLimit: false,
+        };
+        return adjusted;
+      }
+
+      const prefixLength = cache === null
+        ? 0
+        : commonPrefixLength(cache.input, effectList);
+      const canAppend =
+        cache !== null &&
+        cache.contextKey === contextKey &&
+        prefixLength === cache.input.length &&
+        effectList.length >= cache.input.length;
+
+      if (canAppend && cache !== null) {
+        if (effectList.length === cache.input.length) {
+          return cache.adjusted;
+        }
+
+        let baseCache = cache;
+        if (baseCache.trace.length === 0) {
+          const baseTrace = traceForEffects(baseCache.adjusted, context, grid);
+          baseCache = {
+            ...baseCache,
+            trace: baseTrace,
+            flashTimes: flashTimesOf(baseTrace, grid),
+          };
+        }
+
+        const newEffects = effectList.slice(baseCache.input.length);
+        let originalOverLimit = baseCache.originalOverLimit;
+        if (!originalOverLimit) {
+          originalOverLimit = !withinLimits(
+            simulateReport(effectList, context, grid),
+          );
+        }
+
+        if (!originalOverLimit) {
+          const trace = traceForEffects(effectList, context, grid);
+          cache = {
+            contextKey,
+            input: effectList,
+            adjusted: effectList,
+            trace,
+            flashTimes: flashTimesOf(trace, grid),
+            originalOverLimit: false,
+          };
+          return effectList;
+        }
+
+        const scheduled = appendScheduledEffects(
+          baseCache,
+          effectList,
+          newEffects,
+          context,
+          grid,
+        );
+        cache = {
+          contextKey,
+          input: effectList,
+          adjusted: scheduled.adjusted,
+          trace: scheduled.trace,
+          flashTimes: scheduled.flashTimes,
+          originalOverLimit: true,
+        };
+        return scheduled.adjusted;
+      }
+
+      const adjusted = adjustFull(effectList, context, grid);
+      const trace = traceForEffects(adjusted, context, grid);
+      cache = {
+        contextKey,
+        input: effectList,
+        adjusted,
+        trace,
+        flashTimes: flashTimesOf(trace, grid),
+        originalOverLimit: !withinLimits(
+          simulateReport(effectList, context, grid),
+        ),
+      };
+      return adjusted;
+    },
+  };
+}
+
+interface BudgetCache {
+  readonly contextKey: string;
+  readonly input: readonly Effect[];
+  readonly adjusted: readonly Effect[];
+  readonly trace: readonly number[];
+  readonly flashTimes: readonly number[];
+  readonly originalOverLimit: boolean;
+}
+
+interface ScheduleState {
+  readonly adjusted: readonly Effect[];
+  readonly trace: number[];
+  readonly flashTimes: number[];
 }
 
 /**
@@ -73,15 +194,15 @@ export function createFlashBudget(): FlashBudget {
  * Effect count and array order are preserved; only start times move. No
  * effect is removed or dimmed.
  */
-function adjust(
+function adjustFull(
   effectList: readonly Effect[],
   context: BudgetContext,
+  grid: TimeGrid,
 ): readonly Effect[] {
   if (effectList.length === 0) {
     return effectList;
   }
 
-  const grid = createTimeGrid(context.frameDurationMs);
   const originalReport = simulateReport(effectList, context, grid);
   if (withinLimits(originalReport)) {
     return effectList;
@@ -166,17 +287,68 @@ function simulateReport(
   const horizonMs = lastEndMs + WINDOW_MS;
 
   meter.reset();
-  for (let index = 0; ; index += 1) {
-    const timestampMs = grid.at(index);
-    if (timestampMs > horizonMs) {
-      break;
+  if (effectList.length <= INCREMENTAL_BUDGET_THRESHOLD) {
+    for (let index = 0; ; index += 1) {
+      const timestampMs = grid.at(index);
+      if (timestampMs > horizonMs) {
+        break;
+      }
+      fillFrame(frame, 0, 0, 0);
+      for (const effect of effectList) {
+        (effect as RenderableEffect)[EFFECT_RENDER](
+          frame,
+          timestampMs,
+          frameDurationMs,
+        );
+      }
+      meter.sample(frame.data, width, height, timestampMs);
     }
+  } else {
+    const order = effectOrder(effectList);
+    const active = new Set<number>();
+    let next = 0;
 
-    fillFrame(frame, 0, 0, 0);
-    for (const effect of effectList) {
-      (effect as RenderableEffect)[EFFECT_RENDER](frame, timestampMs, frameDurationMs);
+    for (let index = 0; ; index += 1) {
+      const timestampMs = grid.at(index);
+      if (timestampMs > horizonMs) {
+        break;
+      }
+
+      while (
+        next < order.length &&
+        effectList[order[next]!]!.startMs <= timestampMs
+      ) {
+        active.add(order[next]!);
+        next += 1;
+      }
+      for (const effectIndex of active) {
+        const effect = effectList[effectIndex]!;
+        if (timestampMs >= effect.startMs + effect.durationMs) {
+          active.delete(effectIndex);
+        }
+      }
+
+      fillFrame(frame, 0, 0, 0);
+      const activeInOrder = [...active].sort((a, b) => a - b);
+      for (const effectIndex of activeInOrder) {
+        (effectList[effectIndex]! as RenderableEffect)[EFFECT_RENDER](
+          frame,
+          timestampMs,
+          frameDurationMs,
+        );
+      }
+      meter.sample(frame.data, width, height, timestampMs);
+
+      const current = meter.report();
+      if (
+        current.areaExceeded &&
+        (current.maxGeneralPerSecond > FLASH_LIMIT_PER_SECOND ||
+          current.maxRedPerSecond > FLASH_LIMIT_PER_SECOND)
+      ) {
+        meter.reset();
+        return current;
+      }
     }
-    meter.sample(frame.data, width, height, timestampMs);
   }
 
   const report = meter.report();
@@ -458,6 +630,173 @@ function conservativeSchedule(
     const startMs = placements.get(index)!;
     return startMs === effect.startMs ? effect : retarget(effect, startMs);
   });
+}
+
+function commonPrefixLength(
+  first: readonly Effect[],
+  second: readonly Effect[],
+): number {
+  const limit = Math.min(first.length, second.length);
+  let length = 0;
+  while (length < limit && first[length] === second[length]) {
+    length += 1;
+  }
+  return length;
+}
+
+/**
+ * Mean-luminance trace of an effect list, including a trailing black frame.
+ * Uses an active-set sweep so long schedules do not repeatedly call inactive
+ * renderers.
+ */
+function traceForEffects(
+  effectList: readonly Effect[],
+  context: BudgetContext,
+  grid: TimeGrid,
+): number[] {
+  if (effectList.length === 0) {
+    return [0];
+  }
+
+  const frame = createFrame(context.width, context.height);
+  const order = effectOrder(effectList);
+  const active = new Set<number>();
+  const trace: number[] = [];
+  let lastEndMs = 0;
+  let next = 0;
+
+  for (const effect of effectList) {
+    lastEndMs = Math.max(lastEndMs, effect.startMs + effect.durationMs);
+  }
+
+  for (let index = 0; ; index += 1) {
+    const timestampMs = grid.at(index);
+    if (timestampMs > lastEndMs) {
+      break;
+    }
+
+    while (
+      next < order.length &&
+      effectList[order[next]!]!.startMs <= timestampMs
+    ) {
+      active.add(order[next]!);
+      next += 1;
+    }
+    for (const effectIndex of active) {
+      const effect = effectList[effectIndex]!;
+      if (timestampMs >= effect.startMs + effect.durationMs) {
+        active.delete(effectIndex);
+      }
+    }
+
+    fillFrame(frame, 0, 0, 0);
+    const activeInOrder = [...active].sort((a, b) => a - b);
+    for (const effectIndex of activeInOrder) {
+      (effectList[effectIndex]! as RenderableEffect)[EFFECT_RENDER](
+        frame,
+        timestampMs,
+        context.frameDurationMs,
+      );
+    }
+    trace.push(meanLuminance(frame));
+  }
+
+  trace.push(0);
+  return trace;
+}
+
+/**
+ * Appends newly registered effects to an existing schedule without moving the
+ * already-adjusted prefix. This keeps long-running sessions from redoing the
+ * whole placement search every time one effect is added.
+ */
+function appendScheduledEffects(
+  cache: BudgetCache,
+  allEffects: readonly Effect[],
+  newEffects: readonly Effect[],
+  context: BudgetContext,
+  grid: TimeGrid,
+): ScheduleState {
+  const frame = createFrame(context.width, context.height);
+  const placements = new Map<number, number>();
+  let trace = [...cache.trace];
+  let flashTimes = [...cache.flashTimes];
+  const firstNewIndex = cache.input.length;
+
+  for (let offset = 0; offset < newEffects.length; offset += 1) {
+    const effect = newEffects[offset]!;
+    const effectIndex = firstNewIndex + offset;
+    const originalFirstFrame = firstFrameAtOrAfter(
+      effect.startMs,
+      grid,
+      context.frameDurationMs,
+    );
+    let candidateFrame = Math.max(originalFirstFrame, trace.length);
+    let placed = false;
+
+    for (let iteration = 0; iteration < MAX_PLACEMENT_ITERATIONS; iteration += 1) {
+      const startMs = candidateFrame === originalFirstFrame
+        ? effect.startMs
+        : grid.at(candidateFrame);
+      const values = renderSegment(
+        effect,
+        startMs,
+        candidateFrame,
+        frame,
+        context.frameDurationMs,
+        grid,
+      );
+      const candidateTrace = trace.slice();
+      while (candidateTrace.length < candidateFrame) {
+        candidateTrace.push(0);
+      }
+      candidateTrace.push(...values);
+      candidateTrace.push(0);
+
+      const candidateFlashTimes = flashTimesOf(candidateTrace, grid);
+      if (maxInAnyWindow(candidateFlashTimes) <= FLASH_LIMIT_PER_SECOND) {
+        trace = candidateTrace;
+        flashTimes = candidateFlashTimes;
+        placements.set(effectIndex, startMs);
+        placed = true;
+        break;
+      }
+
+      const addedFlashTimes = candidateFlashTimes.slice(flashTimes.length);
+      const shiftFrames = requiredShiftFrames(
+        flashTimes,
+        addedFlashTimes,
+        context.frameDurationMs,
+      );
+      if (shiftFrames === null) {
+        break;
+      }
+      candidateFrame += Math.max(1, shiftFrames);
+    }
+
+    if (!placed) {
+      const fallback = scheduleEffects(allEffects, context, grid);
+      const fallbackTrace = traceForEffects(fallback, context, grid);
+      return {
+        adjusted: fallback,
+        trace: fallbackTrace,
+        flashTimes: flashTimesOf(fallbackTrace, grid),
+      };
+    }
+  }
+
+  const adjusted = allEffects.map((effect, index) => {
+    if (index < firstNewIndex) {
+      return cache.adjusted[index]!;
+    }
+    const startMs = placements.get(index);
+    if (startMs === undefined || startMs === effect.startMs) {
+      return effect;
+    }
+    return retarget(effect, startMs);
+  });
+
+  return { adjusted, trace, flashTimes };
 }
 
 /**

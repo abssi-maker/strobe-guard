@@ -21,12 +21,18 @@ export interface MeterPanelModel {
 /** Pure projection of the stable meter report into panel text. */
 export function projectMeterReport(report: MeterReport): MeterPanelModel {
   const withinLimits = isWithinFlashLimits(report);
+  const countersWithinLimits =
+    report.maxGeneralPerSecond <= 3 && report.maxRedPerSecond <= 3;
+  const areaText = !report.areaExceeded
+    ? 'flashing area within threshold'
+    : countersWithinLimits
+      ? 'flashing area is large; allowed because general and red flashes are 3 or fewer per second'
+      : 'flashing area is large; general or red flashes exceed 3 per second';
+
   return {
     generalText: `general flashes: ${report.maxGeneralPerSecond}`,
     redText: `red flashes: ${report.maxRedPerSecond}`,
-    areaText: report.areaExceeded
-      ? 'flashing area over threshold'
-      : 'flashing area within threshold',
+    areaText,
     statusText: `checks against the WCAG 2.3.1 flash limits: ${
       withinLimits ? 'within' : 'over'
     } the measured limits`,
