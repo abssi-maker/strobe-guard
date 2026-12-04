@@ -1,0 +1,372 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Create `apps/banshee-chat/package.json`: name `banshee-chat`, private, `type: module`, scripts `build` (`tsc --noEmit && vite build`), `test` (`vitest run`), `typecheck` (`tsc --noEmit`); dependency `strobe-guard` as `workspace:*`; pinned devDependencies matching the workspace (`fast-check` 4.11.0, `gifenc` 1.0.3, `happy-dom` 20.0.11, `typescript` 7.0.2, `vite` 8.4.1, `vitest` 5.1.2). Run `pnpm install` from the repo root so `pnpm-lock.yaml` gains the `apps/banshee-chat` importer. This lockfile importer is the only change allowed outside `apps/banshee-chat`.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411759456
+      },
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411777171
+      },
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411865119
+      }
+    ],
+    "1.2 Create `apps/banshee-chat/tsconfig.json` extending `../../tsconfig.base.json` (include `src`, `tests`, `strobe.config.ts`, `vite.config.ts`), `apps/banshee-chat/vite.config.ts` with `base: './'`, Vitest `environment: 'node'`, `include: ['tests/**/*.test.ts']`, and `fileParallelism: false`, and `apps/banshee-chat/index.html` hosting `#app` with a `./src/main.ts` module script.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411759717
+      },
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411777482
+      },
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411865347
+      }
+    ],
+    "1.3 Create `apps/banshee-chat/strobe.config.ts` with the design's `BansheeStrobeConfig`: `media.checkedKinds: ['gif']`, `mimeByKind: { gif: 'image/gif' }`, `sizeLimitBytes: 10 * 1024 * 1024`, `sizeLimitLabel: '10 MB'`, `failureAction: { kind: 'hold-and-offer-slowed', holdBehindPlaceholder: true, offerSlowedVersion: true }`, the exact Ghost sentence `This GIF flashes too fast. Want a slowed version?` and action `View slowed version`, `channelName: 'banshee-chat:party-room:v1'`, and `displayNameStorageKey: 'banshee-chat:displayName'`.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411759857
+      },
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411777647
+      },
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411865518
+      }
+    ],
+    "1.4 Create `apps/banshee-chat/src/main.ts` as the browser bootstrap: validate `strobeConfig` at startup (non-empty checked kinds, positive size limit, non-empty Ghost strings), render a visible fatal message and stop on invalid config, otherwise mount a minimal Party_Room shell into `#app`. Leave named mount points for the name gate and room screens added in Tasks 2 and 3. No canvas, no network.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411759933
+      },
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411936369
+      },
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796412024643
+      }
+    ],
+    "2.1 Create `src/logic/displayName.ts` with `normaliseDisplayName` (trim, `null` for whitespace-only), `loadDisplayName`, and `saveDisplayName` against an injected `Storage` and `strobeConfig.displayNameStorageKey`. Catch storage exceptions so the app can continue with an in-memory name and a local notice. Write no other key and never touch sessionStorage or IndexedDB.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411759994
+      },
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796412090712
+      },
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796412199859
+      }
+    ],
+    "2.2 Create `src/screens/nameEntry.ts`: a native labelled form with the single primary action `Join the party`, a local prompt when the submitted name is blank, and posting kept disabled until a valid name exists. Wire `src/main.ts` to show `nameEntry` when no stored name exists and to skip it when a stored non-empty name loads.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411760092
+      },
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796412632513
+      },
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796413112306
+      }
+    ],
+    "3.1 Create `src/logic/messages.ts` with the `Message`, `GifAttachment`, `WireMessage`, and `Envelope` types from the design, message ids from `crypto.randomUUID()` with a per-tab counter fallback, and a strict `parseEnvelope(value: unknown)` that validates the `banshee-chat` protocol tag, version `1`, non-empty sender, finite timestamp, non-empty text, and a `Blob` for GIF bytes. Malformed or unknown envelopes are ignored. GIF bytes ride as a `Blob` inside the structured-cloned envelope; there is no upload path.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411760231
+      },
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796412090881
+      },
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796412550370
+      }
+    ],
+    "3.2 Create `src/logic/channel.ts`: one `BroadcastChannel(strobeConfig.channelName)` per Live_Tab, `post(message)` sending exactly one new-message `Envelope`, and no `hello`, `join`, `history-request`, `history-response`, acknowledgement, or replay message of any kind. Receivers append in arrival order and never sort by `sentAtMs`. Close the channel on `pagehide`. If `BroadcastChannel` is unavailable or construction throws, keep the room working in single-tab mode and announce that live sync is unavailable; a failed `post` keeps the local message and shows a local notice.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411760307
+      },
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796412639296
+      }
+    ],
+    "3.3 Create `src/screens/room.ts` with the in-memory message list, text composer, and one `aria-live=\"polite\"` status region. Non-empty text appends a Text_Message locally and broadcasts it; whitespace-only text leaves the list unchanged and broadcasts nothing. Render sender and text with `textContent` only, never markup. Announce newly arrived messages (`{sender}: {text}`). Wire `src/main.ts` to mount the room once a Display_Name exists.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411760361
+      }
+    ],
+    "4. Checkpoint - verify skeleton and messaging": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411760425
+      }
+    ],
+    "5.1 Create `src/logic/gifIntake.ts` with `validateGif(candidate, config)` deriving the accepted MIME set from `strobeConfig.media.checkedKinds`/`mimeByKind` and the limit from `sizeLimitBytes`/`sizeLimitLabel`. Normalise the type (strip parameters, lower-case) and reject anything not `image/gif` with `Only GIF is supported.`; reject `size > sizeLimitBytes` with `GIFs must be 10 MB or smaller.`; accept a candidate exactly at 10 MiB. Validation runs before a Message exists, so rejected files never reach the list or the channel.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411760493
+      }
+    ],
+    "5.2 Extend `src/screens/room.ts` with the GIF file picker (`<input type=\"file\">` whose `accept` string is derived from config), a drag-and-drop target that prevents default drag/drop behaviour and reads `DataTransfer.files`, and one shared `postGif(blob, origin)` path for picker, drop, samples, and received GIFs. Rejected files show the local error in the room's `aria-live` region and leave the message list and channel untouched. The picker is the keyboard-operable alternative to dragging.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411760562
+      }
+    ],
+    "6.1 Create `src/gifenc.d.ts` with the minimal local types for the untyped gifenc package (`GIFEncoder`, `writeFrame`, `finish`, `bytes`, frame options), and `src/logic/sampleGifs.ts` generating both samples deterministically at activation time with no `Math.random`: Calm_Sample (32x18, two full-screen frames alternating `#05070f`/`#070a14`, 600 ms delay, loop forever) and Over_Limit_Sample (32x18, twelve full-screen frames alternating `#05070f`/`#f5ead6` every 100 ms, loop forever). The twelve-frame over-limit sample produces five general flashes in the worst rolling one-second window; do not reduce it to eight frames, which reaches only three and would pass. Frames are raw index/palette data, never canvas. Copy the encoded bytes into a plain `ArrayBuffer` before `new Blob([buffer], { type: 'image/gif' })`.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411760626
+      }
+    ],
+    "6.2 Extend `src/screens/room.ts` with the two sample actions labelled as the Over_Limit_Sample and the Calm_Sample. Activation generates the sample at that moment and posts it through the same validator and `postGif` path with origins `sample-over-limit` and `sample-calm`, so samples cannot bypass type, size, or check-before-display rules. No downloaded asset and no network request.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411760714
+      }
+    ],
+    "7.1 Create `src/logic/reports.ts` mirroring the published pass rule exactly as `isWithinFlashLimits(report) = (maxGeneralPerSecond <= 3 && maxRedPerSecond <= 3) || !areaExceeded` (the core keeps `withinLimits` internal, so it is not imported), and `src/logic/mediaCheck.ts` with the injectable `MediaChecker` interface, `createMediaChecker(checkMediaImpl)`, and a per-tab serial queue (`queue = queue.then(job, job)`) that runs one `checkMedia` at a time and dispatches results by Message id. Production passes the public `checkMedia`; tests inject the controllable fake.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411760800
+      }
+    ],
+    "7.2 Create `src/logic/gifPlayback.ts` as the pure per-GIF reducer with the design's states: `pending`, `checking`, `shown`, `error`, and `held` with phases `awaiting`, `checking-slowed`, `slowed`, `unavailable`, `unverified`, `error`. Implement every transition in the design table: pass to `shown`, over-limit with/without `slowedVersion` to `held/awaiting` or `held/unavailable`, rejection to `error`, `slowed-requested` to `checking-slowed`, re-check pass to `slowed`, re-check over-limit to `unverified`, re-check rejection to `held/error`. Ignore late or unrelated actions, and ignore repeated `slowed-requested` while `checking-slowed`. No state exposes the source Blob to an `img` unless the source passed.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411760860
+      }
+    ],
+    "7.3 Create `src/screens/messageItem.ts` and wire it into `src/screens/room.ts`: `pending`, `checking`, `error`, and all non-`slowed` held phases render a static Placeholder with no `img` at all (no hidden preloading of the original). `shown` sets `img.src` to a lazily created object URL for the original passing Blob only; `held/slowed` uses an object URL for the slowed Blob only. Cache object URLs by Message id and revoke on replacement, message removal, screen teardown, and `pagehide`. Use `alt` text `GIF from {sender}` plus the file name when available. Each tab runs its own check on its own Blob before any display.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411760989
+      }
+    ],
+    "8.1 Create `src/screens/ghostGuide.ts` owning one `Ghost` per over-limit Message card via the public constructor and `Ghost.present(sentence, action)` only, called exactly once on entry to `held/awaiting` with `strobeConfig.ghost.overLimitSentence` and `strobeConfig.ghost.overLimitAction`. Because the core renders the action as a non-interactive `<div part=\"action\">`, render the app's own native `<button>View slowed version</button>` beside the Ghost host and wire it to `slowed-requested`. Style only through `--strobe-ghost-*` custom properties and `::part(container)`, `::part(sentence)`, `::part(action)`. If `new Ghost(...)` throws, fall back to the same sentence/action as local text while keeping the app-owned button.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411761064
+      }
+    ],
+    "8.2 Extend `src/screens/messageItem.ts` with the held phases: `awaiting` shows Placeholder + Ghost + the real action button; `checking-slowed` keeps the Placeholder and disables the button; `unavailable` (over-limit result with no `slowedVersion`) keeps the Placeholder, shows `A slowed version is unavailable for this GIF.`, and keeps the Ghost hidden; `unverified` and `error` hide the Ghost and show the local failure message; `slowed` hides/destroys the Ghost. The original over-limit Blob is never turned into an object URL or placed in an `img`, before or after any decision, and each tab's Placeholder, Ghost, and offer derive from that tab's own `MediaCheckResult`.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411761132
+      }
+    ],
+    "9.1 Create `src/logic/rateNote.ts` with `formatRateNote(source, slowed)` returning exactly `Slowed from X to Y flashes per second` from the two measured `maxGeneralPerSecond` values, and wire the `View slowed version` flow through `src/screens/messageItem.ts` and the room controller: on activation, enqueue `checkMedia(slowedVersion)` with the exact Slowed_Version Blob on the same tab, display the slowed Blob through `img` only when `isWithinFlashLimits(recheck.report)` holds, then render the Rate_Note with X from the source `MediaCheckResult.report` and Y from the re-check report. An over-limit re-check moves to `held/unverified` with a \"could not be verified\" message; a rejecting re-check moves to `held/error` with a local error. No number is hard-coded and the original over-limit GIF stays undisplayed after the slowed version is shown.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411761192
+      }
+    ],
+    "10. Checkpoint - verify the media flow": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411761278
+      }
+    ],
+    "11.1 Audit and rewire every consumer so no media-policy literal is duplicated: `src/logic/gifIntake.ts` derives accepted types, size limit, and labels from `strobeConfig`; `src/screens/room.ts` derives the picker `accept` value from config; `src/screens/messageItem.ts` derives hold/offer behaviour from `failureAction` and the unavailable/offer branches from config; `src/screens/ghostGuide.ts` uses `ghost.overLimitSentence`/`overLimitAction`; the channel name and Display_Name storage key come from config. Changing the config must change behaviour without editing screens.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411761369
+      }
+    ],
+    "12.1 Create `src/styles/banshee.css`: palette tokens `--night: #05070f`, `--candle: #f0a832`, `--ghost: #f5ead6`; blue-black surfaces, candle-amber accents, ghost-white text; body text at least 16 px with line-height at least 1.5 and high contrast; no large saturated-red surface (amber/orange warmth only); one visually primary action per screen with secondary styling for sample buttons and `View slowed version`; a static Placeholder with no flashing or pulsing animation; the only ambient motion a subtle transform/opacity fog drift, replaced by `animation: none` (static, not slower) under `@media (prefers-reduced-motion: reduce)`; visible `:focus-visible` outlines; Ghost styling limited to `--strobe-ghost-*` custom properties and `::part(container)`, `::part(sentence)`, `::part(action)`. Import the stylesheet from `src/main.ts`.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411761429
+      }
+    ],
+    "12.2 Complete the accessibility wiring across `src/screens/nameEntry.ts`, `src/screens/room.ts`, and `src/screens/messageItem.ts`: every action is a native `button` or labelled `input` with an accessible name and Enter/Space activation; the GIF picker is keyboard reachable and equivalent to drag-and-drop; local validation errors, decode errors, and newly arrived Messages (`{sender}: {text}` / `{sender} shared a GIF`) are announced through the room's `aria-live` region; `Join the party` and `Send` are the only primary actions on their screens.": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411761493
+      }
+    ],
+    "14. Final checkpoint - verify the whole app": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796411761561
+      }
+    ],
+    "1. Create the buildable app skeleton and register the workspace package": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796412024824
+      }
+    ],
+    "2. Implement the Display_Name gate and name-only storage": [
+      {
+        "executionId": "575e8f05-0ae8-48ee-ba16-909d4e7a72bf",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796413113418
+      }
+    ],
+    "3. Implement Party_Room messaging over BroadcastChannel": [
+      {
+        "executionId": "2c600eb1-3e5f-4bf2-a821-1647339f3729",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796413665057
+      },
+      {
+        "executionId": "2c600eb1-3e5f-4bf2-a821-1647339f3729",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796413746916
+      }
+    ],
+    "5. Implement the GIF intake pipeline": [
+      {
+        "executionId": "2c600eb1-3e5f-4bf2-a821-1647339f3729",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796413761209
+      },
+      {
+        "executionId": "2c600eb1-3e5f-4bf2-a821-1647339f3729",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796413823186
+      }
+    ],
+    "6. Generate the two sample GIFs locally with gifenc": [
+      {
+        "executionId": "2c600eb1-3e5f-4bf2-a821-1647339f3729",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796413824197
+      },
+      {
+        "executionId": "2c600eb1-3e5f-4bf2-a821-1647339f3729",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796413929963
+      }
+    ],
+    "7. Implement the per-GIF check-before-display state machine and serial check queue": [
+      {
+        "executionId": "2c600eb1-3e5f-4bf2-a821-1647339f3729",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796413936275
+      },
+      {
+        "executionId": "2c600eb1-3e5f-4bf2-a821-1647339f3729",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796414049794
+      }
+    ],
+    "8. Implement the over-limit hold and one-sentence Ghost guidance": [
+      {
+        "executionId": "2c600eb1-3e5f-4bf2-a821-1647339f3729",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796414057623
+      },
+      {
+        "executionId": "2c600eb1-3e5f-4bf2-a821-1647339f3729",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796414318182
+      }
+    ],
+    "9. Implement the slowed-version re-check and measured Rate_Note": [
+      {
+        "executionId": "2c600eb1-3e5f-4bf2-a821-1647339f3729",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796414321293
+      },
+      {
+        "executionId": "2c600eb1-3e5f-4bf2-a821-1647339f3729",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796414377761
+      }
+    ],
+    "11. Make Strobe_Config the single source of media policy": [
+      {
+        "executionId": "2c600eb1-3e5f-4bf2-a821-1647339f3729",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796414378943
+      },
+      {
+        "executionId": "2c600eb1-3e5f-4bf2-a821-1647339f3729",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796414449861
+      }
+    ],
+    "12. Add the spooky calm style and accessible controls": [
+      {
+        "executionId": "2c600eb1-3e5f-4bf2-a821-1647339f3729",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796414450872
+      },
+      {
+        "executionId": "2c600eb1-3e5f-4bf2-a821-1647339f3729",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796414550731
+      }
+    ],
+    "6.3 Create `tests/sampleGifs.property.test.ts` with `BC-R6-PT1`, calling the real `checkMedia` on generated samples under Vitest (the core's bundled fallback decoder runs in Node without a canvas).": [
+      {
+        "executionId": "2c600eb1-3e5f-4bf2-a821-1647339f3729",
+        "chatSessionId": "sess_2966d621-f0b1-4384-9e56-bd2703563c27",
+        "timestamp": 1796414582140
+      }
+    ]
+  }
+}

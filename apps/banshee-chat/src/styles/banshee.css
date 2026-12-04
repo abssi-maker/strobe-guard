@@ -1,0 +1,296 @@
+/* Banshee Chat: blue-black night, candle amber, ghost white. Calm by design. */
+:root {
+  --night: #05070f;
+  --surface: #0d1322;
+  --surface-raised: #141c30;
+  --candle: #f0a832;
+  --candle-deep: #c9821a;
+  --ghost: #f5ead6;
+  --ghost-dim: #c9bfae;
+  --line: #2b3652;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--night);
+  color: var(--ghost);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Ambient fog: slow transform/opacity drift on a dim layer, nothing else moves. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: -20% -10%;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 30% 40%,
+    rgba(120, 140, 190, 0.12),
+    transparent 60%
+  );
+  opacity: 0.5;
+  animation: fog-drift 40s ease-in-out infinite alternate;
+}
+
+@keyframes fog-drift {
+  from {
+    transform: translate3d(-3%, 0, 0);
+    opacity: 0.35;
+  }
+  to {
+    transform: translate3d(3%, 1%, 0);
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before {
+    animation: none;
+    transform: none;
+    opacity: 0.45;
+  }
+}
+
+main {
+  position: relative;
+  z-index: 1;
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+h1,
+h2 {
+  color: var(--candle);
+  line-height: 1.25;
+  margin: 0 0 0.5rem;
+}
+
+p {
+  margin: 0 0 0.75rem;
+}
+
+/* Surfaces */
+.name-entry,
+.party-room,
+#party-room-shell > p[role='status'] {
+  color: var(--ghost);
+}
+
+.name-entry,
+.composer,
+.drop-target,
+.message {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+}
+
+.name-entry {
+  padding: 1.25rem;
+}
+
+.name-entry-eyebrow {
+  color: var(--ghost-dim);
+  margin: 0;
+}
+
+.name-entry-prompt {
+  color: var(--candle);
+  margin-top: 0.75rem;
+}
+
+.name-entry-storage-notice {
+  color: var(--ghost-dim);
+}
+
+.party-room {
+  display: grid;
+  gap: 1rem;
+}
+
+.message-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.message-sender {
+  color: var(--candle);
+}
+
+.room-status {
+  color: var(--ghost-dim);
+  min-height: 1.6em;
+  margin: 0;
+}
+
+.composer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.composer label {
+  flex: 0 0 100%;
+}
+
+.composer input {
+  flex: 1 1 12rem;
+}
+
+.drop-target {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  border-style: dashed;
+}
+
+.drop-target label {
+  flex: 0 0 100%;
+}
+
+.drop-target input[type='file'] {
+  flex: 1 1 100%;
+  color: var(--ghost);
+}
+
+/* Controls */
+input[type='text'] {
+  background: var(--night);
+  color: var(--ghost);
+  border: 1px solid var(--ghost-dim);
+  border-radius: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  min-height: 2.75rem;
+}
+
+button {
+  font: inherit;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* The one visually primary action per screen. */
+.primary-action {
+  background: var(--candle);
+  color: var(--night);
+  border: 1px solid var(--candle);
+  font-weight: 700;
+}
+
+.primary-action:hover {
+  background: #f7b94f;
+}
+
+/* Sample buttons and "View slowed version" stay secondary. */
+.secondary-action,
+.secondary,
+.ghost-action {
+  background: transparent;
+  color: var(--ghost);
+  border: 1px solid var(--ghost-dim);
+}
+
+.secondary-action:hover,
+.secondary:hover,
+.ghost-action:hover:not(:disabled) {
+  background: var(--surface-raised);
+}
+
+/* Visible focus for every interactive control. */
+:focus-visible {
+  outline: 3px solid var(--candle);
+  outline-offset: 2px;
+}
+
+input[type='text']:focus-visible,
+input[type='file']:focus-visible {
+  outline-color: var(--ghost);
+  box-shadow: 0 0 0 5px var(--candle-deep);
+}
+
+/* GIF cards: a static Placeholder, no pulsing or flashing. */
+.gif-body {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.gif-placeholder {
+  min-height: 7rem;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  animation: none;
+}
+
+.gif-image {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.375rem;
+}
+
+.gif-note {
+  color: var(--ghost-dim);
+  margin: 0;
+}
+
+/* Ghost: only custom properties and parts. */
+.ghost-guide {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+.ghost-host {
+  --strobe-ghost-background: var(--surface-raised);
+  --strobe-ghost-foreground: var(--ghost);
+  --strobe-ghost-border: var(--candle-deep);
+  --strobe-ghost-accent: var(--candle);
+  --strobe-ghost-padding: 0.75rem 1rem;
+  --strobe-ghost-radius: 0.5rem;
+}
+
+.ghost-host::part(container) {
+  font-size: 1rem;
+  line-height: 1.6;
+  animation: none;
+}
+
+.ghost-host::part(sentence) {
+  color: var(--ghost);
+}
+
+.ghost-host::part(action) {
+  color: var(--candle);
+}
