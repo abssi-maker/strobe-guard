@@ -88,17 +88,57 @@ interface PartyRoomShell {
   readonly roomMount: HTMLElement;
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+/** Decorative still ghost for the header; no animation, so nothing can flash. */
+function createHeaderGhost(): SVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'header-ghost');
+  svg.setAttribute('viewBox', '0 0 48 56');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const body = document.createElementNS(SVG_NS, 'path');
+  body.setAttribute(
+    'd',
+    'M24 4C12 4 6 13 6 24v28l6-5 6 5 6-5 6 5 6-5 6 5V24C42 13 36 4 24 4z',
+  );
+  body.setAttribute('fill', '#f5ead6');
+  const leftEye = document.createElementNS(SVG_NS, 'ellipse');
+  leftEye.setAttribute('cx', '17');
+  leftEye.setAttribute('cy', '24');
+  leftEye.setAttribute('rx', '3');
+  leftEye.setAttribute('ry', '4');
+  leftEye.setAttribute('fill', '#05070f');
+  const rightEye = document.createElementNS(SVG_NS, 'ellipse');
+  rightEye.setAttribute('cx', '31');
+  rightEye.setAttribute('cy', '24');
+  rightEye.setAttribute('rx', '3');
+  rightEye.setAttribute('ry', '4');
+  rightEye.setAttribute('fill', '#05070f');
+  const mouth = document.createElementNS(SVG_NS, 'ellipse');
+  mouth.setAttribute('cx', '24');
+  mouth.setAttribute('cy', '35');
+  mouth.setAttribute('rx', '3');
+  mouth.setAttribute('ry', '4.5');
+  mouth.setAttribute('fill', '#f0a832');
+  svg.append(body, leftEye, rightEye, mouth);
+  return svg;
+}
 function mountPartyRoomShell(host: HTMLElement): PartyRoomShell {
   const shell = document.createElement('section');
   shell.id = 'party-room-shell';
   shell.setAttribute('aria-labelledby', 'party-room-title');
 
+  const header = document.createElement('header');
+  header.className = 'app-header';
   const eyebrow = document.createElement('p');
+  eyebrow.className = 'app-eyebrow';
   eyebrow.textContent = 'Banshee Chat';
-
   const title = document.createElement('h1');
   title.id = 'party-room-title';
   title.textContent = 'Party room';
+  const headings = document.createElement('div');
+  headings.append(eyebrow, title);
+  header.append(createHeaderGhost(), headings);
 
   const status = document.createElement('p');
   status.id = 'party-room-status';
@@ -115,7 +155,7 @@ function mountPartyRoomShell(host: HTMLElement): PartyRoomShell {
   roomMount.id = ROOM_MOUNT_ID;
   roomMount.dataset.mountPoint = 'party-room';
 
-  shell.append(eyebrow, title, status, nameGateMount, roomMount);
+  shell.append(header, status, nameGateMount, roomMount);
   host.replaceChildren(shell);
 
   return { element: shell, status, nameGateMount, roomMount };

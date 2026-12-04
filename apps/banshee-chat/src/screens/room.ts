@@ -82,6 +82,12 @@ export function mountRoom(host: HTMLElement, options: RoomOptions): RoomScreen {
   status.setAttribute('aria-live', 'polite');
   status.setAttribute('aria-atomic', 'true');
 
+  // Screen-reader-only region for routine "shared a GIF" / new-message news.
+  const srStatus = document.createElement('p');
+  srStatus.className = 'visually-hidden';
+  srStatus.setAttribute('role', 'status');
+  srStatus.setAttribute('aria-live', 'polite');
+  srStatus.setAttribute('aria-atomic', 'true');
   const form = document.createElement('form');
   form.className = 'composer';
   form.noValidate = true;
@@ -133,7 +139,7 @@ export function mountRoom(host: HTMLElement, options: RoomOptions): RoomScreen {
   calmButton.dataset.sample = 'calm';
 
   dropTarget.append(pickerLabel, picker, overLimitButton, calmButton);
-  section.append(list, status, form, dropTarget);
+  section.append(list, status, srStatus, form, dropTarget);
   host.replaceChildren(section);
 
   const messages: Message[] = [];
@@ -142,8 +148,17 @@ export function mountRoom(host: HTMLElement, options: RoomOptions): RoomScreen {
     status.textContent = text;
   };
 
+  const announceQuietly = (text: string): void => {
+    srStatus.textContent = text;
+  };
   const checker = options.mediaChecker ?? createDefaultMediaChecker();
   const gifItems: GifItem[] = [];
+  /** Own messages sit on the right in an amber bubble. */
+  const markOwn = (element: HTMLElement, message: Message): void => {
+    if (message.sender === options.displayName) {
+      element.classList.add('message-own');
+    }
+  };
   const render = (message: Message): void => {
     if (message.kind === 'gif') {
       const gifItem = createGifItem({
@@ -152,6 +167,7 @@ export function mountRoom(host: HTMLElement, options: RoomOptions): RoomScreen {
         onNotice: announce,
       });
       gifItems.push(gifItem);
+      markOwn(gifItem.element, message);
       list.append(gifItem.element);
       return;
     }
@@ -169,6 +185,7 @@ export function mountRoom(host: HTMLElement, options: RoomOptions): RoomScreen {
     body.textContent = message.text;
 
     item.append(sender, ': ', body);
+    markOwn(item, message);
     list.append(item);
   };
 
@@ -194,7 +211,7 @@ export function mountRoom(host: HTMLElement, options: RoomOptions): RoomScreen {
       }
       const message = fromWire(wire);
       append(message);
-      announce(
+      announceQuietly(
         message.kind === 'text'
           ? `${message.sender}: ${message.text}`
           : `${message.sender} shared a GIF`,

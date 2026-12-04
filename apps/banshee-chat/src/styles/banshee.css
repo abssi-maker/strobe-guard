@@ -96,8 +96,7 @@ p {
 
 .name-entry,
 .composer,
-.drop-target,
-.message {
+.drop-target {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 0.5rem;
@@ -135,8 +134,68 @@ p {
   gap: 0.5rem;
 }
 
+/* Chat bubbles: calm, static, warm for your own messages. */
+.message {
+  max-width: min(92%, 26rem);
+  justify-self: start;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 1rem 1rem 1rem 0.25rem;
+  padding: 0.5rem 0.9rem 0.65rem;
+  overflow-wrap: anywhere;
+}
+.message-own {
+  justify-self: end;
+  background: #2a1d0c;
+  border-color: var(--candle-deep);
+  border-radius: 1rem 1rem 0.25rem 1rem;
+}
 .message-sender {
   color: var(--candle);
+}
+.message-own .message-sender {
+  color: #f7b94f;
+}
+/* Header with the ghost. */
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-bottom: 3px solid var(--candle-deep);
+  border-radius: 0.75rem;
+  background: linear-gradient(180deg, var(--surface-raised), var(--surface));
+}
+.header-ghost {
+  flex: 0 0 auto;
+  width: 3rem;
+  height: auto;
+}
+.app-eyebrow {
+  color: var(--candle);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 0;
+}
+.app-header h1 {
+  color: var(--ghost);
+  margin: 0;
+}
+/* Announcements for screen readers only. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 .room-status {
@@ -215,15 +274,23 @@ button:disabled {
 
 /* Sample buttons and "View slowed version" stay secondary. */
 .secondary-action,
-.secondary,
-.ghost-action {
+.secondary {
   background: transparent;
   color: var(--ghost);
   border: 1px solid var(--ghost-dim);
 }
 
 .secondary-action:hover,
-.secondary:hover,
+.secondary:hover {
+  background: var(--surface-raised);
+}
+.ghost-action {
+  background: transparent;
+  color: var(--candle);
+  border: 1px solid var(--candle);
+  font-weight: 700;
+  margin-left: 0.5rem;
+}
 .ghost-action:hover:not(:disabled) {
   background: var(--surface-raised);
 }
@@ -246,8 +313,16 @@ input[type='file']:focus-visible {
   gap: 0.5rem;
 }
 
+/* Placeholder and picture share one size: the message width, up to 360 px. */
+.gif-placeholder,
+.gif-image {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+}
 .gif-placeholder {
-  min-height: 7rem;
   background: var(--surface-raised);
   border: 1px solid var(--line);
   border-radius: 0.375rem;
@@ -255,8 +330,8 @@ input[type='file']:focus-visible {
 }
 
 .gif-image {
-  max-width: 100%;
   height: auto;
+  background: var(--night);
   border-radius: 0.375rem;
 }
 
@@ -265,17 +340,24 @@ input[type='file']:focus-visible {
   margin: 0;
 }
 
-/* Ghost: only custom properties and parts. */
+/* Ghost: only custom properties and parts. The guide is one box holding the
+   Ghost's sentence and its single action. The core renders the action as plain
+   text, so the real button stands in for it and the text part is hidden. */
 .ghost-guide {
   display: grid;
   gap: 0.5rem;
   justify-items: start;
+  max-width: 360px;
+  padding: 0.25rem 0.5rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--candle-deep);
+  border-radius: 0.5rem;
 }
 
 .ghost-host {
-  --strobe-ghost-background: var(--surface-raised);
+  --strobe-ghost-background: transparent;
   --strobe-ghost-foreground: var(--ghost);
-  --strobe-ghost-border: var(--candle-deep);
+  --strobe-ghost-border: transparent;
   --strobe-ghost-accent: var(--candle);
   --strobe-ghost-padding: 0.75rem 1rem;
   --strobe-ghost-radius: 0.5rem;
@@ -292,5 +374,5 @@ input[type='file']:focus-visible {
 }
 
 .ghost-host::part(action) {
-  color: var(--candle);
+  display: none;
 }

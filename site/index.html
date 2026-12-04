@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Strobe Guard</title>
+    <style>
+      :root { --night: #05070f; --surface: #0d1322; --candle: #f0a832; --ghost: #f5ead6; --dim: #c9bfae; --line: #2b3652; color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; background: var(--night); color: var(--ghost); font: 1rem/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+      main { max-width: 42rem; margin: 0 auto; padding: 3rem 1rem; }
+      h1 { color: var(--candle); margin: 0 0 0.5rem; }
+      .lead { color: var(--dim); margin: 0 0 2rem; }
+      ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+      a { display: block; padding: 1rem 1.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; color: var(--ghost); text-decoration: none; }
+      a:hover { border-color: var(--candle); }
+      a:focus-visible { outline: 3px solid var(--candle); outline-offset: 2px; }
+      strong { display: block; color: var(--candle); font-size: 1.25rem; }
+      footer { margin-top: 2rem; color: var(--dim); font-size: 0.875rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Strobe Guard</h1>
+      <p class="lead">A Kiro starter template for apps that check their flashing content against the WCAG 2.3.1 flash limits.</p>
+      <ul>
+        <li><a href="./nightfall/"><strong>Nightfall</strong>A haunted browser game where storms and glitches share one flash budget.</a></li>
+        <li><a href="./banshee-chat/"><strong>Banshee Chat</strong>A party chat between browser tabs that checks every shared GIF before showing it.</a></li>
+      </ul>
+      <footer>A developer tool, not a medical device.</footer>
+    </main>
+  </body>
+</html>

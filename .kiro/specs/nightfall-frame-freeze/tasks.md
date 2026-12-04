@@ -162,7 +162,7 @@ Tasks follow the bugfix workflow: exploration tests first (Property 1), preserva
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 2.4, 3.7_
 
-- [-] 7. Commit the changes with explicit paths
+- [x] 7. Commit the changes with explicit paths
   - Run `git status` and review the changed files. Do not stage unrelated files
   - Stage with `git add <path> <path> ...` listing each changed file explicitly. Expected paths: `packages/strobe-guard/src/budget.ts`, `packages/strobe-guard/src/meter.ts`, `packages/strobe-guard/src/compositor.ts`, `packages/strobe-guard/tests/legacyBudget.ts`, the new and changed core tests, `apps/nightfall/src/screens/game.ts`, the new and changed Nightfall tests, `apps/nightfall/src/logic/storm.ts` only if task 5.1 changed it, and `.kiro/specs/nightfall-frame-freeze/` spec files
   - Do NOT use `git add -A` or `git add .`

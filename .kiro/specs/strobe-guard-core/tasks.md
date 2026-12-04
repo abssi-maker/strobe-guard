@@ -146,9 +146,9 @@ Requirement 4 is deliberately not implemented by Tasks 1-9. `tests/combined.prop
     - Verify: `pnpm typecheck`, `pnpm build`, and all tests except the expected combined property failure pass. Keep `combined.property.test.ts` unchanged.
     - _Requirements: 10.1, 10.3, 10.5_
 
-- [x] 10. Requirement 4 handoff - shared flash budget via separate Bugfix Spec
+- [x] 10. Requirement 4 handoff - shared flash budget
   - **Execution boundary:** Tasks 10.1-10.6 are the final Requirement 4 work and are performed only through the separate Bugfix Spec. No earlier task may implement budget adjustment. Preserve the expected failing combined property until this task begins.
-  - [x] 10.1 In the Bugfix Spec, implement `FlashBudget.adjust` in `src/budget.ts` as the only place that changes effect timing/intensity. Reproduce the seed `1547233070` counterexample first (lightning 0/414 ms plus glitch 0/400/800 ms, 4 general flashes), then design deterministic softening/stretching that coordinates all effects as one budget, preserves effect count/order, and never removes content. Adjust timing/intensity only until combined output passes or the area exception applies.
+  - [x] 10.1 Implement `FlashBudget.adjust` in `src/budget.ts` as the only place that changes effect timing/intensity. Reproduce the seed `1547233070` counterexample first (lightning 0/414 ms plus glitch 0/400/800 ms, 4 general flashes), then design deterministic softening/stretching that coordinates all effects as one budget, preserves effect count/order, and never removes content. Adjust timing/intensity only until combined output passes or the area exception applies.
     - Verify: the counterexample measures within limits and every registered effect is still present in its original order.
     - _Requirements: 4.1, 4.2, 4.3_
   - [x] 10.2 Wire the budget once in `src/compositor.ts` between registration and rendering, applying the same deterministic adjustment for the same config/effect list. Keep the public API unchanged.
