@@ -1,3 +1,10 @@
+import {
+  type CandleFlame,
+  type CandleFlickerEffectOptions,
+  type CandleFlickerRenderSpec,
+  DEFAULT_CANDLE_FLAMES,
+  renderCandleFlicker,
+} from './candleFlicker';
 import { type RgbaFrame } from './frame';
 import { type GlitchInterval, renderGlitch } from './glitch';
 import {
@@ -8,7 +15,7 @@ import {
 } from './lightning';
 
 /** The deterministic effects an app can register with a compositor. */
-export type EffectKind = 'lightning' | 'glitch';
+export type EffectKind = 'lightning' | 'glitch' | 'candleFlicker';
 
 /**
  * A deterministic, frame-mutating visual created by `effects.*`.
@@ -48,9 +55,17 @@ export const EFFECT_RENDER = Symbol('strobe-guard.effect.render');
  */
 export const EFFECT_RENDER_STATIC = Symbol('strobe-guard.effect.renderStatic');
 
-interface EffectImpl extends Effect {
+/**
+ * Internal retarget hook. The shared budget uses it to move an effect while
+ * preserving effect-specific options such as glitch duration or candle
+ * flames. It is deliberately not re-exported from the package entry point.
+ */
+export const EFFECT_RETARGET = Symbol('strobe-guard.effect.retarget');
+
+export interface EffectImpl extends Effect {
   [EFFECT_RENDER](frame: RgbaFrame, timeMs: number, frameDurationMs: number): void;
   [EFFECT_RENDER_STATIC](frame: RgbaFrame): void;
+  [EFFECT_RETARGET](startMs: number): Effect;
 }
 
 /**
@@ -61,6 +76,7 @@ interface EffectImpl extends Effect {
 export const effects: {
   lightning(options: LightningEffectOptions): Effect;
   glitch(options: GlitchEffectOptions): Effect;
+  candleFlicker(options: CandleFlickerEffectOptions): Effect;
 } = {
   lightning({ startMs }: LightningEffectOptions): Effect {
     assertStartMs(startMs);
@@ -76,6 +92,9 @@ export const effects: {
       },
       [EFFECT_RENDER_STATIC](frame: RgbaFrame): void {
         renderLightning(frame, staticTimeMs, [strike]);
+      },
+      [EFFECT_RETARGET](nextStartMs: number): Effect {
+        return effects.lightning({ startMs: nextStartMs });
       },
     };
 
@@ -100,11 +119,80 @@ export const effects: {
         // 60 fps frame duration keeps the representative frame deterministic.
         renderGlitch(frame, staticTimeMs, [interval]);
       },
+      [EFFECT_RETARGET](nextStartMs: number): Effect {
+        return effects.glitch({ startMs: nextStartMs, durationMs });
+      },
+    };
+
+    return Object.freeze(effect);
+  },
+
+  candleFlicker({
+    startMs,
+    durationMs,
+    flames,
+    intensity = 1,
+  }: CandleFlickerEffectOptions): Effect {
+    assertStartMs(startMs);
+    assertDurationMs(durationMs);
+    assertIntensity(intensity);
+
+    const resolvedFlames = resolveFlames(flames);
+    const spec: CandleFlickerRenderSpec = Object.freeze({
+      startMs,
+      durationMs,
+      flames: resolvedFlames,
+      intensity,
+      seed: Math.trunc(startMs),
+    });
+    const staticTimeMs = startMs + durationMs / 2;
+    const effect: EffectImpl = {
+      kind: 'candleFlicker',
+      startMs,
+      durationMs,
+      [EFFECT_RENDER](frame: RgbaFrame, timeMs: number, _frameDurationMs: number): void {
+        renderCandleFlicker(frame, timeMs, spec);
+      },
+      [EFFECT_RENDER_STATIC](frame: RgbaFrame): void {
+        renderCandleFlicker(frame, staticTimeMs, spec);
+      },
+      [EFFECT_RETARGET](nextStartMs: number): Effect {
+        return effects.candleFlicker({
+          startMs: nextStartMs,
+          durationMs,
+          flames: resolvedFlames,
+          intensity,
+        });
+      },
     };
 
     return Object.freeze(effect);
   },
 };
+
+function resolveFlames(flames: readonly CandleFlame[] | undefined): readonly CandleFlame[] {
+  const source = flames ?? DEFAULT_CANDLE_FLAMES;
+  return Object.freeze(
+    source.map((flame, index) => {
+      assertFlame(flame, index);
+      return Object.freeze({ x: flame.x, y: flame.y, radius: flame.radius });
+    }),
+  );
+}
+
+function assertFlame(flame: CandleFlame, index: number): void {
+  if (!Number.isFinite(flame.x) || flame.x < 0 || flame.x > 1) {
+    throw new RangeError(`Candle flame ${index} x must be in [0, 1], got ${flame.x}`);
+  }
+  if (!Number.isFinite(flame.y) || flame.y < 0 || flame.y > 1) {
+    throw new RangeError(`Candle flame ${index} y must be in [0, 1], got ${flame.y}`);
+  }
+  if (!Number.isFinite(flame.radius) || flame.radius <= 0 || flame.radius > 1) {
+    throw new RangeError(
+      `Candle flame ${index} radius must be in (0, 1], got ${flame.radius}`,
+    );
+  }
+}
 
 function assertStartMs(startMs: number): void {
   if (!Number.isFinite(startMs) || startMs < 0) {
@@ -117,3 +205,11 @@ function assertDurationMs(durationMs: number): void {
     throw new RangeError(`Effect durationMs must be a finite positive number, got ${durationMs}`);
   }
 }
+
+function assertIntensity(intensity: number): void {
+  if (!Number.isFinite(intensity) || intensity < 0 || intensity > 1) {
+    throw new RangeError(`Effect intensity must be in [0, 1], got ${intensity}`);
+  }
+}
+
+export type { CandleFlame, CandleFlickerEffectOptions } from './candleFlicker';

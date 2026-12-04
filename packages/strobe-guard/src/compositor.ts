@@ -25,6 +25,19 @@ export interface StrobeConfig {
 }
 
 /**
+ * One real shared-budget adjustment. Re-rendering an unchanged adjusted
+ * schedule does not produce another notice.
+ */
+export interface BudgetAdjustmentNotice {
+  /** Monotonically increasing per compositor; stable for the same adjustment. */
+  readonly adjustmentId: number;
+  /** Total registered effects after adjustment. */
+  readonly effectCount: number;
+  /** Effects whose timing this operation actually changed. */
+  readonly changedCount: number;
+}
+
+/**
  * Owns the only canvas that reaches the screen. Effects are applied to one
  * shared frame in registration order and the composited frame is painted once
  * per render; there is no other public paint path.
@@ -34,6 +47,8 @@ export interface Compositor {
   readonly reducedMotion: boolean;
   add(effect: Effect): void;
   render(timestampMs: number): void;
+  /** Subscribes to real budget adjustments. Returns an unsubscribe function. */
+  onBudgetAdjustment(listener: (notice: BudgetAdjustmentNotice) => void): () => void;
   destroy(): void;
 }
 
@@ -218,6 +233,9 @@ export function createCompositor(
   const budgetMeter = createMeterEngine(frame.width, frame.height);
   let adjustedEffects: readonly Effect[] = registered;
   let budgetDirty = true;
+  const adjustmentListeners = new Set<(notice: BudgetAdjustmentNotice) => void>();
+  let adjustmentId = 0;
+  let lastEmittedAdjusted: readonly Effect[] | null = null;
 
   // An explicit config override wins and ignores the media query entirely.
   // Otherwise follow the OS/browser preference; a change only updates the
@@ -256,13 +274,43 @@ export function createCompositor(
     }
     lastTimestampMs = timestampMs;
 
+    let pendingNotice: BudgetAdjustmentNotice | null = null;
     if (budgetDirty) {
-      adjustedEffects = budget.adjust(registered, {
+      const input = [...registered];
+      const adjusted = budget.adjust(input, {
         width: frame.width,
         height: frame.height,
         frameDurationMs,
         meter: budgetMeter,
       });
+      adjustedEffects = adjusted;
+
+      const changedByBudget: number[] = [];
+      for (let index = 0; index < adjusted.length; index += 1) {
+        if (!sameEffect(input[index]!, adjusted[index]!)) {
+          changedByBudget.push(index);
+        }
+      }
+
+      if (changedByBudget.length > 0) {
+        const newlyChanged = changedByBudget.filter(
+          (index) =>
+            lastEmittedAdjusted === null ||
+            index >= lastEmittedAdjusted.length ||
+            !sameEffect(adjusted[index]!, lastEmittedAdjusted[index]!),
+        );
+
+        if (newlyChanged.length > 0) {
+          adjustmentId += 1;
+          pendingNotice = {
+            adjustmentId,
+            effectCount: adjusted.length,
+            changedCount: newlyChanged.length,
+          };
+          lastEmittedAdjusted = adjusted;
+        }
+      }
+
       budgetDirty = false;
     }
 
@@ -285,6 +333,37 @@ export function createCompositor(
     for (const listener of [...session.listeners]) {
       listener(timestampMs);
     }
+
+    if (pendingNotice !== null) {
+      for (const listener of [...adjustmentListeners]) {
+        try {
+          listener(pendingNotice);
+        } catch {
+          // A guide/UI listener must never corrupt the paint path.
+        }
+      }
+    }
+  };
+
+  const onBudgetAdjustment = (
+    listener: (notice: BudgetAdjustmentNotice) => void,
+  ): (() => void) => {
+    if (typeof listener !== 'function') {
+      throw new TypeError('onBudgetAdjustment requires a listener function');
+    }
+    if (destroyed) {
+      return () => {};
+    }
+
+    adjustmentListeners.add(listener);
+    let subscribed = true;
+    return () => {
+      if (!subscribed) {
+        return;
+      }
+      subscribed = false;
+      adjustmentListeners.delete(listener);
+    };
   };
 
   const destroy = (): void => {
@@ -294,6 +373,7 @@ export function createCompositor(
     destroyed = true;
     stopMotionPreference?.();
     stopMotionPreference = null;
+    adjustmentListeners.clear();
 
     if (frameSessions.get(canvas) === session) {
       frameSessions.delete(canvas);
@@ -307,13 +387,22 @@ export function createCompositor(
     },
     add,
     render,
+    onBudgetAdjustment,
     destroy,
   };
 }
 
+/** Effects are equivalent when the budget-visible timing is unchanged. */
+function sameEffect(a: Effect, b: Effect): boolean {
+  return (
+    a === b ||
+    (a.kind === b.kind && a.startMs === b.startMs && a.durationMs === b.durationMs)
+  );
+}
+
 function assertRenderableEffect(effect: unknown): asserts effect is RenderableEffect {
   if (typeof effect !== 'object' || effect === null) {
-    throw new TypeError('Effects must be created by effects.lightning() or effects.glitch()');
+    throw new TypeError('Effects must be created by effects.lightning(), effects.glitch(), or effects.candleFlicker()');
   }
 
   const candidate = effect as {
@@ -324,6 +413,6 @@ function assertRenderableEffect(effect: unknown): asserts effect is RenderableEf
     typeof candidate[EFFECT_RENDER] !== 'function' ||
     typeof candidate[EFFECT_RENDER_STATIC] !== 'function'
   ) {
-    throw new TypeError('Effects must be created by effects.lightning() or effects.glitch()');
+    throw new TypeError('Effects must be created by effects.lightning(), effects.glitch(), or effects.candleFlicker()');
   }
 }

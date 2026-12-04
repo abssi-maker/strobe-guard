@@ -1,0 +1,365 @@
+:root {
+  --night: #05070f;
+  --night-raised: #0c1222;
+  --candle: #f0a832;
+  --ghost: #f5ead6;
+  --muted: #b8b0a2;
+  color-scheme: dark;
+  font-family: Georgia, 'Times New Roman', serif;
+  background: var(--night);
+  color: var(--ghost);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: radial-gradient(circle at 50% 0%, #101a30 0, var(--night) 62%);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  color: var(--ghost);
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--candle);
+  outline-offset: 3px;
+}
+
+.room,
+.end-screen {
+  width: min(1080px, 100%);
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.room__scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border: 2px solid #27314a;
+  border-radius: 0.75rem;
+  background:
+    linear-gradient(180deg, #0b1326 0%, #080c16 70%, #03050a 100%);
+  box-shadow: 0 1rem 3rem #0009;
+}
+
+.storm-window {
+  position: absolute;
+  inset: 8% 34% 28% 34%;
+  overflow: hidden;
+  border: 6px solid #1a2338;
+  border-radius: 45% 45% 0.5rem 0.5rem;
+  background: linear-gradient(180deg, #101a30, #05070f);
+}
+
+.storm-window__cloud {
+  position: absolute;
+  inset: 10% -20% auto;
+  height: 45%;
+  border-radius: 50%;
+  background: #1a2540;
+  filter: blur(8px);
+}
+
+.storm-window__rain {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    105deg,
+    transparent 0 12px,
+    #8ea6c833 13px 14px,
+    transparent 15px 26px
+  );
+}
+
+.room__decor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--ghost);
+  pointer-events: none;
+}
+
+.decor-drift {
+  animation: decor-drift 28s ease-in-out infinite alternate;
+}
+
+.fog {
+  position: absolute;
+  left: -10%;
+  width: 120%;
+  height: 28%;
+  border-radius: 50%;
+  background: #b8c5d91a;
+  filter: blur(16px);
+  pointer-events: none;
+}
+
+.fog--one {
+  bottom: 8%;
+  animation: fog-drift 24s ease-in-out infinite alternate;
+}
+
+.fog--two {
+  bottom: 22%;
+  animation: fog-drift 32s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes fog-drift {
+  from {
+    transform: translate3d(-2%, 0, 0);
+  }
+  to {
+    transform: translate3d(2%, 0, 0);
+  }
+}
+
+@keyframes decor-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -1.5%, 0);
+  }
+}
+
+.haunted-ghost {
+  position: absolute;
+  top: 24%;
+  left: 12%;
+  width: 8%;
+  aspect-ratio: 1 / 2;
+  border-radius: 50% 50% 35% 35%;
+  background: #d9e3f02b;
+  transform: translate3d(0, 0, 0);
+  transition: transform 1200ms ease-in-out;
+  pointer-events: none;
+}
+
+[data-ghost-proximity='near'] .haunted-ghost {
+  transform: translate3d(420%, 30%, 0) scale(1.25);
+}
+
+.candle {
+  position: absolute;
+  bottom: 12%;
+  width: 3%;
+  height: 18%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.candle--left {
+  left: 22%;
+}
+
+.candle--right {
+  right: 22%;
+}
+
+.candle__body {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 35% 35% 12% 12%;
+  background: linear-gradient(90deg, #b77924, #f0a832 50%, #9c611c);
+  transform: scaleY(var(--candle-remaining, 1));
+  transform-origin: bottom;
+}
+
+.room__objects {
+  position: absolute;
+  inset: auto 4% 4% 4%;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.scene-object {
+  min-height: 2.75rem;
+  border: 1px solid #7d673f;
+  border-radius: 0.4rem;
+  background: #101827e6;
+  cursor: pointer;
+}
+
+.scene-object:hover:not(:disabled) {
+  border-color: var(--candle);
+  background: #182238f2;
+}
+
+.scene-object:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.effects-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.hud {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.75rem 0;
+}
+
+.hud p {
+  margin: 0;
+}
+
+.hud__keys {
+  color: var(--candle);
+  font-weight: 700;
+}
+
+.hud__response {
+  min-height: 1.5em;
+  color: var(--muted);
+}
+
+.storm-control {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto minmax(120px, 1fr) auto;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+}
+
+.storm-control input[type='range'] {
+  width: 100%;
+  accent-color: var(--candle);
+}
+
+.storm-control__endpoint {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.meter {
+  border: 1px solid #27314a;
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  background: var(--night-raised);
+}
+
+.meter button {
+  border: 1px solid #7d673f;
+  border-radius: 0.35rem;
+  background: transparent;
+  padding: 0.35rem 0.75rem;
+  cursor: pointer;
+}
+
+.meter__panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 1rem;
+  margin-top: 0.5rem;
+}
+
+.meter__panel p {
+  margin: 0;
+}
+
+.meter__panel[hidden] {
+  display: none;
+}
+
+.ghost-host {
+  margin-top: 0.75rem;
+  --strobe-ghost-background: #0c1222;
+  --strobe-ghost-foreground: #f5ead6;
+  --strobe-ghost-border: #f0a832;
+  --strobe-ghost-accent: #f0a832;
+  --strobe-ghost-padding: 0.75rem 1rem;
+  --strobe-ghost-radius: 0.4rem;
+}
+
+.ghost-host::part(container) {
+  border-width: 1px;
+}
+
+.ghost-host::part(sentence) {
+  margin-bottom: 0.35em;
+}
+
+.screen-actions {
+  display: flex;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.primary-action {
+  min-height: 2.75rem;
+  border: 2px solid var(--candle);
+  border-radius: 0.5rem;
+  background: #1a2338;
+  color: var(--ghost);
+  padding: 0.6rem 1.4rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primary-action:hover {
+  background: #24314d;
+}
+
+.end-screen {
+  max-width: 44rem;
+  margin-top: 8vh;
+  border: 1px solid #27314a;
+  border-radius: 0.75rem;
+  background: var(--night-raised);
+  padding: 2rem;
+}
+
+.end-screen h1 {
+  margin-top: 0;
+  color: var(--candle);
+}
+
+@media (max-width: 720px) {
+  .room__objects {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .hud,
+  .meter__panel {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fog,
+  .decor-drift {
+    animation: none;
+  }
+
+  .haunted-ghost {
+    transition: none;
+  }
+}

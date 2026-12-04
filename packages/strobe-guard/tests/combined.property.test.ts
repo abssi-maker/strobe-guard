@@ -5,8 +5,8 @@ import { createCompositor } from '../src/compositor';
 import { EFFECT_RENDER, type Effect, effects } from '../src/effects';
 import { FlashMeter } from '../src/flashMeter';
 import { type RgbaFrame, createFrame, fillFrame } from '../src/frame';
-import { createMeterEngine } from '../src/meter';
-import { glitchIntervals, lightningStrikes } from './arbitraries';
+import { type MeterReport, createMeter, createMeterEngine, withinLimits } from '../src/meter';
+import { candleFlickerOptions, glitchIntervals, lightningStrikes } from './arbitraries';
 import { type FakeCanvas, createFakeCanvas } from './fakeCanvas';
 import { framesEqual } from './helpers';
 
@@ -73,6 +73,44 @@ function measureComposited(effectList: readonly Effect[]): {
   }
 
   return { meter, changed };
+}
+
+/** Measures combined output through the public canvas meter. */
+function measureCombinedReport(
+  effectList: readonly Effect[],
+  width: number,
+  height: number,
+  frameDurationMs: number,
+  durationMs: number,
+): {
+  readonly report: MeterReport;
+  readonly changed: boolean;
+} {
+  const fake = createFakeCanvas(4, 4);
+  const compositor = createCompositor(asCanvas(fake), {
+    width,
+    height,
+    frameDurationMs,
+    effects: effectList,
+  });
+  const meter = createMeter(asCanvas(fake));
+  let previous: Uint8ClampedArray | null = null;
+  let changed = false;
+
+  try {
+    for (let timeMs = 0; timeMs <= durationMs; timeMs += frameDurationMs) {
+      compositor.render(timeMs);
+      const snapshot = fake.snapshot();
+      if (previous !== null && !framesEqual(previous, snapshot)) {
+        changed = true;
+      }
+      previous = snapshot;
+    }
+  } finally {
+    compositor.destroy();
+  }
+
+  return { report: meter.report(), changed };
 }
 
 /**
@@ -186,5 +224,90 @@ describe('combined lightning and glitch rendering', () => {
     expect(lightning.maxFlashes).toBeGreaterThanOrEqual(1);
     expect(glitch.changed).toBe(true);
     expect(glitch.maxFlashes).toBeGreaterThanOrEqual(1);
+  });
+});
+describe('combined lightning, glitch, and candleFlicker rendering', () => {
+  // Feature: nightfall, Property 10: Combined lightning, glitch, and candle
+  // output preserves every Effect and stays within limits.
+  it('NF-R9-PT2: preserves every effect and stays within the combined flash limits', {
+    timeout: 30_000,
+  }, () => {
+    fc.assert(
+      fc.property(
+        lightningStrikes(DURATION_MS - 500).map((strikes) => strikes.slice(0, 3)),
+        glitchIntervals(DURATION_MS - 100).map((intervals) => intervals.slice(0, 3)),
+        candleFlickerOptions(500).map((options) => ({
+          ...options,
+          durationMs: Math.min(options.durationMs, 1000),
+        })),
+        (strikes, intervals, candleOptions) => {
+          const candle = effects.candleFlicker(candleOptions);
+          const effectList: Effect[] = [
+            ...strikes.map((strike) => effects.lightning({ startMs: strike.startMs })),
+            ...intervals.map((interval) =>
+              effects.glitch({
+                startMs: interval.startMs,
+                durationMs: interval.durationMs,
+              }),
+            ),
+            candle,
+          ];
+
+          const width = 48;
+          const height = 27;
+          const frameDurationMs = 1000 / 30;
+          const durationMs = 2500;
+          const { report, changed } = measureCombinedReport(
+            effectList,
+            width,
+            height,
+            frameDurationMs,
+            durationMs,
+          );
+
+          // Guard against a vacuous pass: the combined scene really drew.
+          expect(changed).toBe(true);
+          expect(withinLimits(report)).toBe(true);
+
+          const adjusted = createFlashBudget().adjust(effectList, {
+            width,
+            height,
+            frameDurationMs,
+            meter: createMeterEngine(width, height),
+          });
+
+          expect(adjusted).toHaveLength(effectList.length);
+          expect(adjusted.map((effect) => effect.kind)).toEqual(
+            effectList.map((effect) => effect.kind),
+          );
+
+          const adjustedCandle = adjusted.find(
+            (effect) => effect.kind === 'candleFlicker',
+          )!;
+          const expectedCandle = effects.candleFlicker({
+            ...candleOptions,
+            startMs: adjustedCandle.startMs,
+          });
+          const offsetMs = Math.min(400, candleOptions.durationMs / 3);
+          const actual = createFrame(width, height);
+          const expected = createFrame(width, height);
+
+          (adjustedCandle as EffectImpl)[EFFECT_RENDER](
+            actual,
+            adjustedCandle.startMs + offsetMs,
+            frameDurationMs,
+          );
+          (expectedCandle as EffectImpl)[EFFECT_RENDER](
+            expected,
+            expectedCandle.startMs + offsetMs,
+            frameDurationMs,
+          );
+
+          // Retiming keeps the flame geometry and intensity intact.
+          expect(framesEqual(actual.data, expected.data)).toBe(true);
+        },
+      ),
+      { numRuns: 100, seed: 20261204 },
+    );
   });
 });

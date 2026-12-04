@@ -142,6 +142,17 @@ export class Ghost {
     this.element.setAttribute('data-status', message.status);
   }
 
+  /**
+   * Presents one caller-supplied sentence and one next action. Used for
+   * event-driven guidance such as a real budget adjustment, where the
+   * report-derived wording would not describe what happened.
+   */
+  present(sentence: string, action: string): void {
+    this.sentenceElement.textContent = sentence;
+    this.actionElement.textContent = action;
+    this.element.setAttribute('data-status', 'notice');
+  }
+
   /** Removes the guide from the DOM. Repeated calls are harmless. */
   destroy(): void {
     this.element.remove();

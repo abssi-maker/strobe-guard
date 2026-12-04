@@ -1,6 +1,12 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { EFFECT_RENDER, EFFECT_RENDER_STATIC, effects, type Effect } from '../src/effects';
+import {
+  EFFECT_RENDER,
+  EFFECT_RENDER_STATIC,
+  EFFECT_RETARGET,
+  effects,
+  type Effect,
+} from '../src/effects';
 import { type RgbaFrame, createFrame, fillFrame } from '../src/frame';
 import { renderGlitch } from '../src/glitch';
 import { LIGHTNING_STRIKE_DURATION_MS, renderLightning } from '../src/lightning';
@@ -14,6 +20,10 @@ const FRAME_DURATION_MS = 1000 / 60;
 interface EffectImpl extends Effect {
   [EFFECT_RENDER](frame: RgbaFrame, timeMs: number, frameDurationMs: number): void;
   [EFFECT_RENDER_STATIC](frame: RgbaFrame): void;
+}
+
+interface RetargetableEffect extends Effect {
+  [EFFECT_RETARGET](startMs: number): Effect;
 }
 
 function renderEffect(
@@ -98,6 +108,7 @@ describe('effect values', () => {
     const values = [
       effects.lightning({ startMs: 0 }),
       effects.glitch({ startMs: 0, durationMs: 100 }),
+      effects.candleFlicker({ startMs: 0, durationMs: 100 }),
     ];
 
     for (const effect of values) {
@@ -323,5 +334,120 @@ describe('public surface', () => {
     expect(publicApi).not.toHaveProperty('EFFECT_RENDER_STATIC');
     expect(publicApi).not.toHaveProperty('renderLightning');
     expect(publicApi).not.toHaveProperty('renderGlitch');
+  });
+});
+describe('candleFlicker effect', () => {
+  it('R9.1: creates a candleFlicker effect with the requested interval', () => {
+    const effect = effects.candleFlicker({
+      startMs: 100,
+      durationMs: 800,
+      flames: [{ x: 0.25, y: 0.7, radius: 0.08 }],
+      intensity: 0.6,
+    });
+
+    expect(effect.kind).toBe('candleFlicker');
+    expect(effect.startMs).toBe(100);
+    expect(effect.durationMs).toBe(800);
+    expect(Object.isFrozen(effect)).toBe(true);
+  });
+
+  it('R9.1: rejects invalid candleFlicker options', () => {
+    expect(() => effects.candleFlicker({ startMs: -1, durationMs: 100 })).toThrow(
+      RangeError,
+    );
+    expect(() => effects.candleFlicker({ startMs: 0, durationMs: 0 })).toThrow(
+      RangeError,
+    );
+    expect(() =>
+      effects.candleFlicker({ startMs: 0, durationMs: 100, intensity: 1.1 }),
+    ).toThrow(RangeError);
+    expect(() =>
+      effects.candleFlicker({
+        startMs: 0,
+        durationMs: 100,
+        flames: [{ x: -0.1, y: 0.5, radius: 0.1 }],
+      }),
+    ).toThrow(RangeError);
+    expect(() =>
+      effects.candleFlicker({
+        startMs: 0,
+        durationMs: 100,
+        flames: [{ x: 0.5, y: 0.5, radius: 0 }],
+      }),
+    ).toThrow(RangeError);
+  });
+
+  it('R9.2: renders deterministically and evolves over time', () => {
+    const effect = effects.candleFlicker({
+      startMs: 100,
+      durationMs: 800,
+      flames: [{ x: 0.5, y: 0.7, radius: 0.1 }],
+    });
+    const first = createFrame(WIDTH, HEIGHT);
+    const second = createFrame(WIDTH, HEIGHT);
+    const initial = first.data.slice();
+
+    renderEffect(effect, first, 220);
+    renderEffect(effect, second, 220);
+    expect(framesEqual(first.data, second.data)).toBe(true);
+    expect(framesEqual(first.data, initial)).toBe(false);
+
+    const later = createFrame(WIDTH, HEIGHT);
+    renderEffect(effect, later, 520);
+    expect(framesEqual(first.data, later.data)).toBe(false);
+  });
+
+  it('R9.6: static frames use startMs + durationMs / 2', () => {
+    const effect = effects.candleFlicker({
+      startMs: 100,
+      durationMs: 800,
+      flames: [{ x: 0.5, y: 0.7, radius: 0.1 }],
+      intensity: 0.7,
+    });
+    const first = createFrame(WIDTH, HEIGHT);
+    const second = createFrame(WIDTH, HEIGHT);
+
+    renderStaticEffect(effect, first);
+    renderStaticEffect(effect, second);
+
+    expect(framesEqual(first.data, second.data)).toBe(true);
+  });
+
+  it('R9.8: retargeting preserves duration, flames, and intensity', () => {
+    const original = effects.candleFlicker({
+      startMs: 100,
+      durationMs: 800,
+      flames: [
+        { x: 0.2, y: 0.7, radius: 0.07 },
+        { x: 0.8, y: 0.7, radius: 0.09 },
+      ],
+      intensity: 0.55,
+    });
+    const moved = (original as RetargetableEffect)[EFFECT_RETARGET](500);
+    const expectedEffect = effects.candleFlicker({
+      startMs: 500,
+      durationMs: 800,
+      flames: [
+        { x: 0.2, y: 0.7, radius: 0.07 },
+        { x: 0.8, y: 0.7, radius: 0.09 },
+      ],
+      intensity: 0.55,
+    });
+    const actual = createFrame(WIDTH, HEIGHT);
+    const expected = createFrame(WIDTH, HEIGHT);
+
+    expect(moved.kind).toBe('candleFlicker');
+    expect(moved.startMs).toBe(500);
+    expect(moved.durationMs).toBe(800);
+
+    renderEffect(moved, actual, 500 + 200);
+    renderEffect(expectedEffect, expected, 500 + 200);
+    expect(framesEqual(actual.data, expected.data)).toBe(true);
+
+    const staticMoved = createFrame(WIDTH, HEIGHT);
+    const staticExpected = createFrame(WIDTH, HEIGHT);
+    renderStaticEffect(moved, staticMoved);
+    renderStaticEffect(expectedEffect, staticExpected);
+    expect(framesEqual(staticMoved.data, staticExpected.data)).toBe(true);
   });
 });

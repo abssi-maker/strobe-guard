@@ -579,3 +579,112 @@ describe('compositor', () => {
     });
   });
 });
+
+describe('budget adjustment notices', () => {
+  const passing = (): Effect[] => [effects.lightning({ startMs: 0 })];
+  const overrun = (): Effect[] => [
+    effects.lightning({ startMs: 0 }),
+    effects.lightning({ startMs: 414 }),
+    effects.glitch({ startMs: 0, durationMs: 51 }),
+    effects.glitch({ startMs: 400, durationMs: 51 }),
+    effects.glitch({ startMs: 800, durationMs: 50 }),
+  ];
+
+  it('R7.1: emits nothing for a schedule that already passes', () => {
+    const fake = createFakeCanvas(32, 24);
+    const compositor = createCompositor(asCanvas(fake), {
+      width: 32,
+      height: 24,
+      effects: passing(),
+    });
+    const notices: unknown[] = [];
+    compositor.onBudgetAdjustment((notice) => notices.push(notice));
+
+    compositor.render(0);
+    compositor.render(1000 / 60);
+
+    expect(notices).toEqual([]);
+    compositor.destroy();
+  });
+
+  it('R7.1/R7.2/R7.4/R7.5: emits once per real adjustment, not per render', () => {
+    const fake = createFakeCanvas(32, 24);
+    const compositor = createCompositor(asCanvas(fake), {
+      width: 32,
+      height: 24,
+      effects: overrun(),
+    });
+    const notices: { adjustmentId: number; effectCount: number; changedCount: number }[] = [];
+    compositor.onBudgetAdjustment((notice) => notices.push(notice));
+
+    compositor.render(0);
+    expect(notices).toHaveLength(1);
+    expect(notices[0]!.adjustmentId).toBe(1);
+    expect(notices[0]!.effectCount).toBe(5);
+    expect(notices[0]!.changedCount).toBeGreaterThan(0);
+
+    compositor.render(1000 / 60);
+    compositor.render(2000 / 60);
+    expect(notices).toHaveLength(1);
+
+    compositor.destroy();
+  });
+
+  it('R7.6: a later real adjustment gets a new id', () => {
+    const fake = createFakeCanvas(32, 24);
+    const compositor = createCompositor(asCanvas(fake), {
+      width: 32,
+      height: 24,
+      effects: overrun(),
+    });
+    const notices: { adjustmentId: number }[] = [];
+    compositor.onBudgetAdjustment((notice) => notices.push(notice));
+
+    compositor.render(0);
+    expect(notices).toHaveLength(1);
+
+    for (const effect of overrun()) {
+      compositor.add(
+        effect.kind === 'lightning'
+          ? effects.lightning({ startMs: effect.startMs + 2000 })
+          : effects.glitch({
+              startMs: effect.startMs + 2000,
+              durationMs: effect.durationMs,
+            }),
+      );
+    }
+    compositor.render(1000 / 60);
+
+    expect(notices.length).toBeGreaterThanOrEqual(2);
+    expect(notices[1]!.adjustmentId).toBeGreaterThan(notices[0]!.adjustmentId);
+    compositor.destroy();
+  });
+
+  it('R7.1: unsubscribe and destroy stop notices; listener errors do not block paint', () => {
+    const fake = createFakeCanvas(32, 24);
+    const compositor = createCompositor(asCanvas(fake), {
+      width: 32,
+      height: 24,
+      effects: overrun(),
+    });
+    const removed: unknown[] = [];
+    const received: unknown[] = [];
+    const unsubscribe = compositor.onBudgetAdjustment((notice) => removed.push(notice));
+    compositor.onBudgetAdjustment(() => {
+      throw new Error('listener failure');
+    });
+    compositor.onBudgetAdjustment((notice) => received.push(notice));
+
+    unsubscribe();
+    unsubscribe();
+    compositor.render(0);
+
+    expect(removed).toEqual([]);
+    expect(received).toHaveLength(1);
+    expect(fake.paintCount).toBe(1);
+
+    compositor.destroy();
+    compositor.render(1000 / 60);
+    expect(received).toHaveLength(1);
+  });
+});

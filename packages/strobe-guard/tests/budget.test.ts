@@ -2,8 +2,8 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { createFlashBudget } from '../src/budget';
 import { createCompositor } from '../src/compositor';
-import { type Effect, effects } from '../src/effects';
-import { createFrame } from '../src/frame';
+import { EFFECT_RENDER, type Effect, effects } from '../src/effects';
+import { type RgbaFrame, createFrame } from '../src/frame';
 import { type MeterReport, createMeter, createMeterEngine, withinLimits } from '../src/meter';
 import { glitchIntervals, lightningStrikes } from './arbitraries';
 import { type FakeCanvas, createFakeCanvas } from './fakeCanvas';
@@ -16,6 +16,10 @@ interface BudgetScene {
   readonly height: number;
   readonly frameDurationMs: number;
   readonly effects: readonly Effect[];
+}
+
+interface EffectImpl extends Effect {
+  [EFFECT_RENDER](frame: RgbaFrame, timeMs: number, frameDurationMs: number): void;
 }
 
 const budgetScene: fc.Arbitrary<BudgetScene> = fc
@@ -184,5 +188,56 @@ describe('shared flash budget', () => {
       }),
       { numRuns: 100 },
     );
+  });
+});
+describe('candleFlicker budget retargeting', () => {
+  it('R9.8: preserves candle flames and intensity when the budget moves it', {
+    timeout: 30_000,
+  }, () => {
+    const candle = effects.candleFlicker({
+      startMs: 0,
+      durationMs: 120000,
+      flames: [
+        { x: 0.22, y: 0.72, radius: 0.07 },
+        { x: 0.78, y: 0.72, radius: 0.07 },
+      ],
+      intensity: 0.8,
+    });
+    const effectList: Effect[] = [
+      effects.lightning({ startMs: 0 }),
+      effects.glitch({ startMs: 0, durationMs: 300 }),
+      effects.glitch({ startMs: 400, durationMs: 300 }),
+      effects.glitch({ startMs: 800, durationMs: 300 }),
+      candle,
+    ];
+    const adjusted = createFlashBudget().adjust(effectList, {
+      width: 96,
+      height: 54,
+      frameDurationMs: 1000 / 60,
+      meter: createMeterEngine(96, 54),
+    });
+    const adjustedCandle = adjusted.find((effect) => effect.kind === 'candleFlicker')!;
+
+    expect(adjusted).toHaveLength(effectList.length);
+    expect(adjusted.map((effect) => effect.kind)).toEqual(
+      effectList.map((effect) => effect.kind),
+    );
+    expect(adjustedCandle.startMs).toBeGreaterThanOrEqual(candle.startMs);
+
+    const actual = createFrame(96, 54);
+    const expected = createFrame(96, 54);
+    const offsetMs = 750;
+    (adjustedCandle as EffectImpl)[EFFECT_RENDER](
+      actual,
+      adjustedCandle.startMs + offsetMs,
+      1000 / 60,
+    );
+    (candle as EffectImpl)[EFFECT_RENDER](
+      expected,
+      candle.startMs + offsetMs,
+      1000 / 60,
+    );
+
+    expect(framesEqual(actual.data, expected.data)).toBe(true);
   });
 });

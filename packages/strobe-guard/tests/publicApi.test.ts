@@ -28,6 +28,7 @@ const INTERNAL_NAMES = [
   'FlashMeter',
   'renderLightning',
   'renderGlitch',
+  'renderCandleFlicker',
   'createFrame',
   'fillFrame',
   'paintFrame',
@@ -46,6 +47,7 @@ const INTERNAL_MODULES = [
   'random',
   'lightning',
   'glitch',
+  'candleFlicker',
   'budget',
 ] as const;
 
@@ -108,7 +110,11 @@ describe('R9.1/R9.2: public API surface', () => {
     // The `effects` namespace itself is part of the public surface.
     expect(typeof publicApi.effects.lightning).toBe('function');
     expect(typeof publicApi.effects.glitch).toBe('function');
-    expect(Object.keys(publicApi.effects).sort()).toEqual(['glitch', 'lightning']);
+    expect(Object.keys(publicApi.effects).sort()).toEqual([
+      'candleFlicker',
+      'glitch',
+      'lightning',
+    ]);
   });
 
   it('R9.2: internal names and budget boundary are absent from the barrel', { timeout: 30_000 }, () => {

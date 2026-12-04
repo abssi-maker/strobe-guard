@@ -22,5 +22,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // The property suites are CPU-bound and each has a 30 s budget. Running
+    // files in parallel on a shared machine starves them into false timeouts.
+    fileParallelism: false,
   },
 });

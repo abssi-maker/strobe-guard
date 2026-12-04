@@ -8,6 +8,28 @@ importers:
 
   .: {}
 
+  apps/nightfall:
+    dependencies:
+      strobe-guard:
+        specifier: workspace:*
+        version: link:../../packages/strobe-guard
+    devDependencies:
+      fast-check:
+        specifier: 4.11.0
+        version: 4.11.0
+      happy-dom:
+        specifier: 20.0.11
+        version: 20.0.11
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vite:
+        specifier: 8.4.1
+        version: 8.4.1
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(happy-dom@20.0.11)(vite@8.4.1)
+
   packages/strobe-guard:
     devDependencies:
       fast-check:

@@ -1,4 +1,5 @@
 import fc from 'fast-check';
+import { type CandleFlickerEffectOptions } from '../src/candleFlicker';
 import { type GlitchInterval } from '../src/glitch';
 import { type LightningStrike } from '../src/lightning';
 
@@ -50,4 +51,26 @@ export function glitchIntervals(maxStartMs: number): fc.Arbitrary<GlitchInterval
         durationMs: durations[index % durations.length]!,
       })),
     );
+}
+
+/** Valid candle-flicker options with non-empty, visible flames. */
+export function candleFlickerOptions(
+  maxStartMs = 4000,
+): fc.Arbitrary<CandleFlickerEffectOptions> {
+  const fraction = (min: number, max: number) =>
+    fc.integer({ min, max }).map((value) => value / 100);
+
+  return fc.record({
+    startMs: fc.integer({ min: 0, max: maxStartMs }),
+    durationMs: fc.integer({ min: 200, max: 2000 }),
+    flames: fc.array(
+      fc.record({
+        x: fraction(10, 90),
+        y: fraction(30, 85),
+        radius: fraction(3, 20),
+      }),
+      { minLength: 1, maxLength: 3 },
+    ),
+    intensity: fraction(20, 100),
+  });
 }

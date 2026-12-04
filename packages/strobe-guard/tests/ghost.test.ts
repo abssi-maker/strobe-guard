@@ -194,3 +194,32 @@ describe('Ghost guide', () => {
     });
   });
 });
+describe('Ghost event messages', () => {
+  it('R7.7/R7.8: presents one caller-supplied sentence and action', () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const ghost = new Ghost({ host });
+    const shadow = host.shadowRoot!;
+    const sentence = shadow.querySelector('[part="sentence"]')!;
+    const action = shadow.querySelector('[part="action"]')!;
+
+    ghost.present(
+      'I slowed the storm to stay within the flash limits.',
+      'Keep searching.',
+    );
+
+    expect(sentence.textContent).toBe(
+      'I slowed the storm to stay within the flash limits.',
+    );
+    expect(action.textContent).toBe('Keep searching.');
+    expect(host.getAttribute('data-status')).toBe('notice');
+
+    ghost.present('A later adjustment.', 'Look again.');
+    expect(sentence.textContent).toBe('A later adjustment.');
+    expect(action.textContent).toBe('Look again.');
+    expect(host.getAttribute('data-status')).toBe('notice');
+
+    ghost.destroy();
+    expect(document.body.contains(host)).toBe(false);
+  });
+});

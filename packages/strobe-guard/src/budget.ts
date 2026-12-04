@@ -1,4 +1,4 @@
-import { EFFECT_RENDER, type Effect, effects } from './effects';
+import { EFFECT_RENDER, EFFECT_RETARGET, type Effect } from './effects';
 import { type RgbaFrame, createFrame, fillFrame } from './frame';
 import { FlashMeter } from './flashMeter';
 import { lineariseChannel } from './luminance';
@@ -130,6 +130,10 @@ interface TimeGrid {
 
 type RenderableEffect = Effect & {
   [EFFECT_RENDER](frame: RgbaFrame, timeMs: number, frameDurationMs: number): void;
+};
+
+type RetargetableEffect = Effect & {
+  [EFFECT_RETARGET](startMs: number): Effect;
 };
 
 function createTimeGrid(frameDurationMs: number): TimeGrid {
@@ -456,9 +460,11 @@ function conservativeSchedule(
   });
 }
 
-/** Creates an equivalent effect with a new start time, preserving duration. */
+/**
+ * Creates an equivalent effect with a new start time. The internal retarget
+ * hook preserves effect-specific options such as glitch duration and candle
+ * flame geometry, so budgeting never strips an effect's content.
+ */
 function retarget(effect: Effect, startMs: number): Effect {
-  return effect.kind === 'lightning'
-    ? effects.lightning({ startMs })
-    : effects.glitch({ startMs, durationMs: effect.durationMs });
+  return (effect as RetargetableEffect)[EFFECT_RETARGET](startMs);
 }
