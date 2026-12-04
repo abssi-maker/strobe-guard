@@ -7,6 +7,17 @@ export default defineConfig({
       formats: ['es'],
       fileName: 'index',
     },
+    rollupOptions: {
+      // Bundle dependencies, including the gifuct-js fallback decoder, into
+      // the single library module. The published package has no runtime
+      // dependencies, so an externalised import would break offline use.
+      external: [],
+    },
+    commonjsOptions: {
+      // gifuct-js ships as CommonJS; convert it (and its parser) so the
+      // browser ES module is fully self-contained.
+      include: [/node_modules/],
+    },
   },
   test: {
     environment: 'node',

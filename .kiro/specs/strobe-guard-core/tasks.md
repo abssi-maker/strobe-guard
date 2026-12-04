@@ -83,18 +83,18 @@ Requirement 4 is deliberately not implemented by Tasks 1-9. `tests/combined.prop
 - [x] 5. Checkpoint - verify the pre-media baseline
   - Run `pnpm typecheck`, `pnpm build`, and the test suite. Every test must pass except `tests/combined.property.test.ts`, whose fixed-seed 4-flash counterexample remains expected. Confirm no budget/softening implementation has been added. Ask the user if questions arise.
 
-- [ ] 6. Add local GIF decoding and media reporting
-  - [~] 6.1 Add pinned development-only tooling for GIF decode/fixtures (`gifuct-js` for the bundled fallback and `gifenc` for test fixtures). Configure Vite so the fallback is bundled into the library output; `package.json` must still ship no runtime dependencies.
+- [x] 6. Add local GIF decoding and media reporting
+  - [x] 6.1 Add pinned development-only tooling for GIF decode/fixtures (`gifuct-js` for the bundled fallback and `gifenc` for test fixtures). Configure Vite so the fallback is bundled into the library output; `package.json` must still ship no runtime dependencies.
     - Verify: lockfile and offline install remain consistent; built output contains the fallback without an external runtime import.
     - _Requirements: 5.3, 9.3, 9.4_
-  - [~] 6.2 Create `src/media.ts` with `checkMedia(file)` and the decode stage. Select `ImageDecoder` when GIF is supported, otherwise the fallback decoder, and retry once through fallback if ImageDecoder fails. Preserve frame order, RGBA content, and durations; normalise zero/absent delays to 100 ms. Composite fallback patches with GIF disposal methods 0-3 and binary transparency. Feed decoded frames to the shared `MeterEngine` at cumulative frame-start timestamps and return the source `{ report }`. Release decoder/frame resources and use no network API.
+  - [x] 6.2 Create `src/media.ts` with `checkMedia(file)` and the decode stage. Select `ImageDecoder` when GIF is supported, otherwise the fallback decoder, and retry once through fallback if ImageDecoder fails. Preserve frame order, RGBA content, and durations; normalise zero/absent delays to 100 ms. Composite fallback patches with GIF disposal methods 0-3 and binary transparency. Feed decoded frames to the shared `MeterEngine` at cumulative frame-start timestamps and return the source `{ report }`. Release decoder/frame resources and use no network API.
     - Verify: empty/invalid/non-GIF inputs reject with the designed errors; Node tests can exercise the fallback without a canvas.
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 9.3_
-  - [~] 6.3 Export `checkMedia` and `MediaCheckResult` from `src/index.ts`.
+  - [x] 6.3 Export `checkMedia` and `MediaCheckResult` from `src/index.ts`.
     - _Requirements: 9.1, 9.2_
-  - [~] 6.4 Create `tests/gifFixtures.ts` to generate small palette-safe GIFs with known frames and explicit durations, plus a fake `ImageDecoder` that replays the same known sequence for WebCodecs-path tests.
+  - [x] 6.4 Create `tests/gifFixtures.ts` to generate small palette-safe GIFs with known frames and explicit durations, plus a fake `ImageDecoder` that replays the same known sequence for WebCodecs-path tests.
     - _Requirements: 5.3, 10.4_
-  - [ ]* 6.5 Create `tests/media.test.ts` with Properties 9 and 10 and decode/error examples.
+  - [x]* 6.5 Create `tests/media.test.ts` with Properties 9 and 10 and decode/error examples.
     - **Property 9: Media reports match the reference model.** For generated GIFs with known content and durations, compare `checkMedia(file).report` field-by-field with `tests/referenceMeter.ts` at cumulative frame-start timestamps.
     - **Validates: Requirements 5.1, 5.2, 10.2**
     - **Property 10: Both decode paths preserve frames and durations.** For generated GIFs, fake ImageDecoder and fallback decoding must return the same frame count, order, full-frame pixels, and per-frame durations.
