@@ -44,6 +44,8 @@ export class FlashMeter {
   private lastDirection: 1 | -1 | 0 = 0;
   private pending: PendingTransition | null = null;
   private flashTimes: number[] = [];
+  /** Every general-flash timestamp since reset, for internal budgeting. */
+  private allFlashTimes: number[] = [];
   private maxFlashes = 0;
   private maxWindow: FlashWindow | null = null;
   private lastCount = 0;
@@ -126,6 +128,17 @@ export class FlashMeter {
     return this.maxFlashes;
   }
 
+  /**
+   * Every general-flash timestamp observed since the last reset, in sample
+   * order. Internal: used by the shared flash budget to place effects. Not
+   * part of the package entry point.
+   *
+   * @internal
+   */
+  get flashTimestamps(): readonly number[] {
+    return this.allFlashTimes;
+  }
+
   /** General flashes in the trailing one-second window at the last sample. */
   get flashesInCurrentWindow(): number {
     return this.lastCount;
@@ -147,6 +160,7 @@ export class FlashMeter {
     this.lastDirection = 0;
     this.pending = null;
     this.flashTimes = [];
+    this.allFlashTimes = [];
     this.maxFlashes = 0;
     this.maxWindow = null;
     this.lastCount = 0;
@@ -190,6 +204,7 @@ export class FlashMeter {
     const darker = Math.min(this.pending.fromLuminance, this.pending.toLuminance, luminance);
     if (darker < this.darkerImageThreshold) {
       this.flashTimes.push(timestampMs);
+      this.allFlashTimes.push(timestampMs);
     }
 
     // Pairs do not overlap; both transitions are consumed.

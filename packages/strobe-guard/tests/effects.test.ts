@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { EFFECT_RENDER, EFFECT_RENDER_STATIC, effects, type Effect } from '../src/effects';
-import { type RgbaFrame, createFrame } from '../src/frame';
+import { type RgbaFrame, createFrame, fillFrame } from '../src/frame';
 import { renderGlitch } from '../src/glitch';
 import { LIGHTNING_STRIKE_DURATION_MS, renderLightning } from '../src/lightning';
 import * as publicApi from '../src/index';
@@ -147,6 +147,9 @@ describe('non-vacuous effect rendering', () => {
 
     renderEffect(effect, frame, 60);
     const peak = frame.data.slice();
+    // The compositor resets to black before every render; an effect only
+    // paints over the current frame, so model that reset here.
+    fillFrame(frame, 0, 0, 0);
     renderEffect(effect, frame, 200);
 
     // Guard against a vacuous pass: both the strike and its decay must draw.

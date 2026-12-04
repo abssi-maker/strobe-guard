@@ -1,3 +1,4 @@
+import { createFlashBudget } from './budget';
 import { EFFECT_RENDER, EFFECT_RENDER_STATIC, type Effect } from './effects';
 import {
   type Canvas2dContext,
@@ -6,6 +7,7 @@ import {
   fillFrame,
   paintFrame,
 } from './frame';
+import { createMeterEngine } from './meter';
 
 /** Canvas and effect settings for a compositor. */
 export interface StrobeConfig {
@@ -209,6 +211,14 @@ export function createCompositor(
   let lastTimestampMs: number | null = null;
   let destroyed = false;
 
+  // The shared flash budget is the only place that changes effect timing.
+  // It runs lazily after registration changes and before the next paint, so
+  // the same config and effect list always produce the same adjusted output.
+  const budget = createFlashBudget();
+  const budgetMeter = createMeterEngine(frame.width, frame.height);
+  let adjustedEffects: readonly Effect[] = registered;
+  let budgetDirty = true;
+
   // An explicit config override wins and ignores the media query entirely.
   // Otherwise follow the OS/browser preference; a change only updates the
   // flag, and the next render observes it.
@@ -229,6 +239,7 @@ export function createCompositor(
   const add = (effect: Effect): void => {
     assertRenderableEffect(effect);
     registered.push(effect);
+    budgetDirty = true;
   };
 
   const render = (timestampMs: number): void => {
@@ -245,18 +256,28 @@ export function createCompositor(
     }
     lastTimestampMs = timestampMs;
 
+    if (budgetDirty) {
+      adjustedEffects = budget.adjust(registered, {
+        width: frame.width,
+        height: frame.height,
+        frameDurationMs,
+        meter: budgetMeter,
+      });
+      budgetDirty = false;
+    }
+
     // One shared frame: reset to opaque black, apply effects left-to-right,
     // then paint exactly once. The meter sees this composited canvas only.
     // Reduced motion swaps only the per-effect hook, so the static frame is
     // still composited, painted, and sampled exactly once per render.
     fillFrame(frame, 0, 0, 0);
     if (reducedMotion) {
-      for (const effect of registered) {
-        effect[EFFECT_RENDER_STATIC](frame);
+      for (const effect of adjustedEffects) {
+        (effect as RenderableEffect)[EFFECT_RENDER_STATIC](frame);
       }
     } else {
-      for (const effect of registered) {
-        effect[EFFECT_RENDER](frame, timestampMs, frameDurationMs);
+      for (const effect of adjustedEffects) {
+        (effect as RenderableEffect)[EFFECT_RENDER](frame, timestampMs, frameDurationMs);
       }
     }
     paintFrame(context, frame);

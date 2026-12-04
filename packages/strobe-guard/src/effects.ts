@@ -3,6 +3,7 @@ import { type GlitchInterval, renderGlitch } from './glitch';
 import {
   LIGHTNING_STRIKE_DURATION_MS,
   type LightningStrike,
+  compositeLightning,
   renderLightning,
 } from './lightning';
 
@@ -71,7 +72,7 @@ export const effects: {
       startMs,
       durationMs: LIGHTNING_STRIKE_DURATION_MS,
       [EFFECT_RENDER](frame: RgbaFrame, timeMs: number, _frameDurationMs: number): void {
-        renderLightning(frame, timeMs, [strike]);
+        compositeLightning(frame, timeMs, strike);
       },
       [EFFECT_RENDER_STATIC](frame: RgbaFrame): void {
         renderLightning(frame, staticTimeMs, [strike]);

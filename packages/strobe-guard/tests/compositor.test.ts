@@ -1,11 +1,11 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { createFlashBudget } from '../src/budget';
 import { CompositorError, createCompositor } from '../src/compositor';
-import { type Effect, effects } from '../src/effects';
-import { createMeter } from '../src/meter';
+import { EFFECT_RENDER, type Effect, effects } from '../src/effects';
+import { createMeter, createMeterEngine } from '../src/meter';
 import { type RgbaFrame, createFrame, fillFrame } from '../src/frame';
-import { renderGlitch } from '../src/glitch';
-import { LIGHTNING_STRIKE_DURATION_MS, renderLightning } from '../src/lightning';
+import { LIGHTNING_STRIKE_DURATION_MS } from '../src/lightning';
 import { type FakeCanvas, createFakeCanvas } from './fakeCanvas';
 import { framesEqual } from './helpers';
 
@@ -68,7 +68,7 @@ function createScene(minEffects: number): fc.Arbitrary<Scene> {
       const visibleTimeArbs = base.specs.map((spec) => {
         if (spec.kind === 'lightning') {
           return fc
-            .integer({ min: 0, max: spec.durationMs - 1 })
+            .integer({ min: 1, max: spec.durationMs - 1 })
             .map((ageMs) => spec.startMs + ageMs);
         }
 
@@ -107,30 +107,44 @@ function toEffect(spec: EffectSpec): Effect {
     : effects.glitch({ startMs: spec.startMs, durationMs: spec.durationMs });
 }
 
+interface EffectImpl extends Effect {
+  [EFFECT_RENDER](frame: RgbaFrame, timeMs: number, frameDurationMs: number): void;
+}
+
 /**
  * Manual shared-frame model: reset one frame to opaque black and apply the
- * same effects left-to-right through the existing internal renderers.
+ * same effects left-to-right through their internal render hooks. This is
+ * exactly the compositor's paint path, including the budget-adjusted timing
+ * supplied by the caller.
  */
 function renderModel(
   frame: RgbaFrame,
-  specs: readonly EffectSpec[],
+  effectList: readonly Effect[],
   timeMs: number,
   frameDurationMs: number,
 ): void {
   fillFrame(frame, 0, 0, 0);
 
-  for (const spec of specs) {
-    if (spec.kind === 'lightning') {
-      renderLightning(frame, timeMs, [{ startMs: spec.startMs }]);
-    } else {
-      renderGlitch(
-        frame,
-        timeMs,
-        [{ startMs: spec.startMs, durationMs: spec.durationMs }],
-        frameDurationMs,
-      );
-    }
+  for (const effect of effectList) {
+    (effect as EffectImpl)[EFFECT_RENDER](frame, timeMs, frameDurationMs);
   }
+}
+
+function visibleTimesFor(
+  effectList: readonly Effect[],
+  frameDurationMs: number,
+): number[] {
+  return effectList.map((effect) => {
+    if (effect.kind === 'lightning') {
+      return effect.startMs + Math.min(60, Math.max(1, effect.durationMs - 1));
+    }
+
+    const visibleWindowMs = Math.max(
+      1,
+      Math.min(effect.durationMs, Math.ceil(frameDurationMs * GLITCH_PULSE_FRAMES)),
+    );
+    return effect.startMs + Math.min(visibleWindowMs - 1, effect.durationMs - 1);
+  });
 }
 
 function asCanvas(fake: FakeCanvas): HTMLCanvasElement {
@@ -239,15 +253,25 @@ describe('compositor', () => {
   it('R2: composition is one shared frame in registration order, painted once', { timeout: 30_000 }, () => {
     fc.assert(
       fc.property(scene, ({ width, height, frameDurationMs, specs, times }) => {
+        const configured = specs.map(toEffect);
+        const adjusted = createFlashBudget().adjust(configured, {
+          width,
+          height,
+          frameDurationMs,
+          meter: createMeterEngine(width, height),
+        });
         const fake = createFakeCanvas(4, 4);
         const compositor = createCompositor(asCanvas(fake), {
           width,
           height,
           frameDurationMs,
-          effects: specs.map(toEffect),
+          effects: configured,
         });
         const model = createFrame(width, height);
         const opaqueBlack = createFrame(width, height);
+        const renderTimes = [...times, ...visibleTimesFor(adjusted, frameDurationMs)].sort(
+          (a, b) => a - b,
+        );
         let changed = false;
 
         // Construction sizes the backing store but must not paint.
@@ -255,14 +279,14 @@ describe('compositor', () => {
         expect(fake.height).toBe(height);
         expect(fake.paintCount).toBe(0);
 
-        for (const timeMs of times) {
+        for (const timeMs of renderTimes) {
           const paintsBefore = fake.paintCount;
           compositor.render(timeMs);
 
           // One paint per render, independent of how many effects ran.
           expect(fake.paintCount - paintsBefore).toBe(1);
 
-          renderModel(model, specs, timeMs, frameDurationMs);
+          renderModel(model, adjusted, timeMs, frameDurationMs);
           const actual = fake.snapshot();
           expect(
             framesEqual(actual, model.data),

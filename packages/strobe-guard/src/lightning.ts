@@ -5,7 +5,12 @@ import {
   fillFrame,
   paintFrame,
 } from './frame';
-import { delineariseChannel, lineariseChannel, relativeLuminanceFromLinear } from './luminance';
+import {
+  delineariseChannel,
+  lineariseChannel,
+  meanRelativeLuminance,
+  relativeLuminanceFromLinear,
+} from './luminance';
 import { mulberry32 } from './random';
 
 export interface LightningStrike {
@@ -88,6 +93,38 @@ export function renderLightningToCanvas(
   const frame = createFrame(context.canvas.width, context.canvas.height);
   renderLightning(frame, timeMs, strikes);
   paintFrame(context, frame);
+}
+
+/**
+ * Composites one strike over an existing frame for the effects compositor.
+ *
+ * `renderLightning` paints a full sky even when the strike is inactive, which
+ * would let a later lightning effect erase an earlier one. The compositor
+ * needs the opposite: an inactive strike is a no-op, and an active strike only
+ * replaces the frame when it is brighter than the content already there.
+ * Multiple lightning effects therefore combine by their brightest envelope
+ * instead of by registration-order overwrite, so every registered effect
+ * stays visible to the meter and the budget.
+ *
+ * @internal
+ */
+export function compositeLightning(
+  frame: RgbaFrame,
+  timeMs: number,
+  strike: LightningStrike,
+): void {
+  const envelope = strikeEnvelope(timeMs - strike.startMs);
+  if (envelope <= 0) {
+    return;
+  }
+
+  const luminance = DARK_LUMINANCE + (BRIGHT_LUMINANCE - DARK_LUMINANCE) * envelope;
+  const currentMean = meanRelativeLuminance(frame.data, frame.width, frame.height);
+  if (luminance <= currentMean) {
+    return;
+  }
+
+  renderLightning(frame, timeMs, [strike]);
 }
 
 function strikeEnvelope(ageMs: number): number {

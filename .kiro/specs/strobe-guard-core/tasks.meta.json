@@ -380,6 +380,11 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796382710769
+      },
+      {
+        "executionId": "2ae9bd54-64c1-4e18-9c65-6459d10cc9bd",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796390568931
       }
     ],
     "10.2 Wire the budget once in `src/compositor.ts` between registration and rendering, applying the same deterministic adjustment for the same config/effect list. Keep the public API unchanged.": [
@@ -387,6 +392,11 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796382710817
+      },
+      {
+        "executionId": "2ae9bd54-64c1-4e18-9c65-6459d10cc9bd",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796390595243
       }
     ],
     "10.4 Keep the general `tests/combined.property.test.ts` property and its fixed seed. Once the budget makes it pass, add the named regression `R1/R4: combined overrun lightning 0/414 + glitch 0/400/800 stays within budget`, documenting seed `1547233070` and the original 4-flash failure. Never skip, delete, or weaken the general property.": [
@@ -394,6 +404,11 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796382710867
+      },
+      {
+        "executionId": "2ae9bd54-64c1-4e18-9c65-6459d10cc9bd",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796390644473
       }
     ],
     "10.6 Final checkpoint - run `pnpm typecheck`, `pnpm build`, and `pnpm test`. The complete suite, including the previously expected combined-property failure, must now pass. Ask the user if questions arise.": [
@@ -401,6 +416,11 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796382710901
+      },
+      {
+        "executionId": "2ae9bd54-64c1-4e18-9c65-6459d10cc9bd",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796390700247
       }
     ],
     "1. Add effect values and the incremental public barrel": [
@@ -577,6 +597,32 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796388447716
+      }
+    ],
+    "10. Requirement 4 handoff - shared flash budget via separate Bugfix Spec": [
+      {
+        "executionId": "2ae9bd54-64c1-4e18-9c65-6459d10cc9bd",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796388876266
+      },
+      {
+        "executionId": "2ae9bd54-64c1-4e18-9c65-6459d10cc9bd",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796390700332
+      }
+    ],
+    "10.3 Create `tests/budget.test.ts` with Properties 7 and 8.": [
+      {
+        "executionId": "2ae9bd54-64c1-4e18-9c65-6459d10cc9bd",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796390617500
+      }
+    ],
+    "10.5 Extend `tests/traceability.test.ts` to require named tests for R4 as well, completing the R1-R9 discoverability check while retaining the R10.5/R10.6 baseline and regression-seed assertions.": [
+      {
+        "executionId": "2ae9bd54-64c1-4e18-9c65-6459d10cc9bd",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796390671267
       }
     ]
   }

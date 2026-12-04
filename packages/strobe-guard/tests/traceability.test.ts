@@ -9,11 +9,21 @@ const TRACEABILITY_FILE_NAME = 'traceability.test.ts';
 const COMBINED_BASELINE_PATH = join(TESTS_DIR, 'combined.property.test.ts');
 
 /**
- * Requirements implemented by Tasks 1-9. R4 is intentionally absent: its
- * implementation and named tests belong to Task 10's Bugfix Spec.
+ * Requirements implemented by Tasks 1-10. R4 is included now that the shared
+ * flash budget and its named tests have landed.
  */
-const NON_DEFERRED_REQUIREMENTS = ['R1', 'R2', 'R3', 'R5', 'R6', 'R7', 'R8', 'R9'] as const;
-const DEFERRED_REQUIREMENTS = ['R4'] as const;
+const NON_DEFERRED_REQUIREMENTS = [
+  'R1',
+  'R2',
+  'R3',
+  'R4',
+  'R5',
+  'R6',
+  'R7',
+  'R8',
+  'R9',
+] as const;
+const DEFERRED_REQUIREMENTS = [] as const;
 
 /** `it('name')` / `test("name")` declarations at the start of a line. */
 const TEST_DECLARATION =
@@ -136,7 +146,7 @@ function propertyBlocksForRequirement(requirementId: string): TestBlock[] {
 }
 
 describe('requirement traceability', () => {
-  it('R10.1: every non-deferred requirement R1-R3 and R5-R9 has a named test', { timeout: 30_000 }, () => {
+  it('R10.1: every requirement R1-R9 has a named test', { timeout: 30_000 }, () => {
     // Feature: strobe-guard-core, Property 20: Requirement-linked tests are
     // discoverable.
     expect(TEST_FILES.length).toBeGreaterThan(0);
@@ -154,7 +164,7 @@ describe('requirement traceability', () => {
     );
   });
 
-  it('R10.1: every non-deferred requirement has a linked fast-check property test', { timeout: 30_000 }, () => {
+  it('R10.1: every requirement R1-R9 has a linked fast-check property test', { timeout: 30_000 }, () => {
     // Feature: strobe-guard-core, Property 20: Requirement-linked tests are
     // discoverable.
     fc.assert(
@@ -211,16 +221,15 @@ describe('requirement traceability', () => {
     );
   });
 
-  it('R10.5: R4 is deferred to Task 10 and excluded from the baseline scan', () => {
-    // Requirement 4 stays in the spec but is delivered by the separate Bugfix
-    // Spec. Naming it here keeps the omission visible; Task 10 removes this
-    // deferral and requires named R4 tests.
-    expect(DEFERRED_REQUIREMENTS).toEqual(['R4']);
-    expect(NON_DEFERRED_REQUIREMENTS).not.toContain('R4');
+  it('R10.5: R4 is covered by named budget tests', () => {
+    // Requirement 4 is implemented by Task 10. Its named tests must stay
+    // discoverable so the budget cannot silently regress.
+    expect(DEFERRED_REQUIREMENTS).toEqual([]);
+    expect(NON_DEFERRED_REQUIREMENTS).toContain('R4');
     expect(
-      testFilesForRequirement('R4'),
-      'R4 must stay deferred until Task 10 adds its named budget tests',
-    ).toEqual([]);
+      testFilesForRequirement('R4').length,
+      'R4 must have named budget tests',
+    ).toBeGreaterThan(0);
   });
 
   it('R10.5/R10.6: the combined baseline keeps fixed seed 1547233070 and its non-vacuous guard', () => {
@@ -233,6 +242,9 @@ describe('requirement traceability', () => {
     expect(source).toMatch(/\bfc\.assert\s*\(/);
     expect(source).toMatch(/expect\s*\(\s*changed\s*\)\s*\.toBe\(true\)/);
     expect(source).toMatch(/maxFlashesInAnyWindow/);
+    expect(source).toMatch(
+      /R1\/R4: combined overrun lightning 0\/414 \+ glitch 0\/400\/800 stays within budget/,
+    );
     expect(source).not.toMatch(/\b(?:it|test)\.skip\s*\(/);
   });
 });

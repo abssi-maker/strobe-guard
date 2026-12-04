@@ -3,9 +3,24 @@ export const GENERAL_FLASH_MIN_CHANGE = 0.1;
 export const GENERAL_FLASH_DARKER_THRESHOLD = 0.8;
 
 /** Converts one 8-bit sRGB channel to linear light. */
-export function lineariseChannel(channel: number): number {
+function linearise(channel: number): number {
   const c = channel / 255;
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+
+/**
+ * Exact 8-bit lookup. Metering touches millions of channels per second, and
+ * the exponentiation dominates; caching the 256 possible inputs keeps the
+ * same values while making combined-output measurement practical.
+ */
+const LINEARISED_8BIT = Array.from({ length: 256 }, (_, channel) => linearise(channel));
+
+/** Converts one 8-bit sRGB channel to linear light. */
+export function lineariseChannel(channel: number): number {
+  if (Number.isInteger(channel) && channel >= 0 && channel <= 255) {
+    return LINEARISED_8BIT[channel]!;
+  }
+  return linearise(channel);
 }
 
 /** Converts one linear-light channel to an 8-bit sRGB channel. */

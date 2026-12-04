@@ -146,28 +146,28 @@ Requirement 4 is deliberately not implemented by Tasks 1-9. `tests/combined.prop
     - Verify: `pnpm typecheck`, `pnpm build`, and all tests except the expected combined property failure pass. Keep `combined.property.test.ts` unchanged.
     - _Requirements: 10.1, 10.3, 10.5_
 
-- [ ] 10. Requirement 4 handoff - shared flash budget via separate Bugfix Spec
+- [x] 10. Requirement 4 handoff - shared flash budget via separate Bugfix Spec
   - **Execution boundary:** Tasks 10.1-10.6 are the final Requirement 4 work and are performed only through the separate Bugfix Spec. No earlier task may implement budget adjustment. Preserve the expected failing combined property until this task begins.
-  - [~] 10.1 In the Bugfix Spec, implement `FlashBudget.adjust` in `src/budget.ts` as the only place that changes effect timing/intensity. Reproduce the seed `1547233070` counterexample first (lightning 0/414 ms plus glitch 0/400/800 ms, 4 general flashes), then design deterministic softening/stretching that coordinates all effects as one budget, preserves effect count/order, and never removes content. Adjust timing/intensity only until combined output passes or the area exception applies.
+  - [x] 10.1 In the Bugfix Spec, implement `FlashBudget.adjust` in `src/budget.ts` as the only place that changes effect timing/intensity. Reproduce the seed `1547233070` counterexample first (lightning 0/414 ms plus glitch 0/400/800 ms, 4 general flashes), then design deterministic softening/stretching that coordinates all effects as one budget, preserves effect count/order, and never removes content. Adjust timing/intensity only until combined output passes or the area exception applies.
     - Verify: the counterexample measures within limits and every registered effect is still present in its original order.
     - _Requirements: 4.1, 4.2, 4.3_
-  - [~] 10.2 Wire the budget once in `src/compositor.ts` between registration and rendering, applying the same deterministic adjustment for the same config/effect list. Keep the public API unchanged.
+  - [x] 10.2 Wire the budget once in `src/compositor.ts` between registration and rendering, applying the same deterministic adjustment for the same config/effect list. Keep the public API unchanged.
     - Verify: two identical renders produce identical adjusted effects and composited frames.
     - _Requirements: 4.1, 4.2, 4.3, 4.4_
-  - [ ]* 10.3 Create `tests/budget.test.ts` with Properties 7 and 8.
+  - [x]* 10.3 Create `tests/budget.test.ts` with Properties 7 and 8.
     - **Property 7: The shared budget preserves and coordinates every effect.** For generated configs/effect lists, assert adjusted effect count/order equals the input and combined metered output is within limits or covered by the area exception. Use the non-vacuous rendering guard before flash-count assertions.
     - **Validates: Requirements 4.1, 4.2, 4.3**
     - **Property 8: Budget adjustment is deterministic.** Render the same config/effect list twice and assert identical adjusted effects and composited frames.
     - **Validates: Requirements 4.4**
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 10.3_
-  - [~] 10.4 Keep the general `tests/combined.property.test.ts` property and its fixed seed. Once the budget makes it pass, add the named regression `R1/R4: combined overrun lightning 0/414 + glitch 0/400/800 stays within budget`, documenting seed `1547233070` and the original 4-flash failure. Never skip, delete, or weaken the general property.
+  - [x] 10.4 Keep the general `tests/combined.property.test.ts` property and its fixed seed. Once the budget makes it pass, add the named regression `R1/R4: combined overrun lightning 0/414 + glitch 0/400/800 stays within budget`, documenting seed `1547233070` and the original 4-flash failure. Never skip, delete, or weaken the general property.
     - Verify: both the fast named regression and the general property pass and assert non-vacuous rendering before the flash-count assertion.
     - _Requirements: 1.1, 1.3, 4.1, 10.3, 10.6_
-  - [ ]* 10.5 Extend `tests/traceability.test.ts` to require named tests for R4 as well, completing the R1-R9 discoverability check while retaining the R10.5/R10.6 baseline and regression-seed assertions.
+  - [x]* 10.5 Extend `tests/traceability.test.ts` to require named tests for R4 as well, completing the R1-R9 discoverability check while retaining the R10.5/R10.6 baseline and regression-seed assertions.
     - **Property 20 (completed): Requirement-linked tests are discoverable.** Require every requirement R1-R9 to have a named test, preserve non-vacuous rendering guards, and retain the fixed-seed counterexample as a named regression.
     - **Validates: Requirements 10.1, 10.3, 10.5, 10.6**
     - _Requirements: 10.1, 10.3, 10.5, 10.6_
-  - [~] 10.6 Final checkpoint - run `pnpm typecheck`, `pnpm build`, and `pnpm test`. The complete suite, including the previously expected combined-property failure, must now pass. Ask the user if questions arise.
+  - [x] 10.6 Final checkpoint - run `pnpm typecheck`, `pnpm build`, and `pnpm test`. The complete suite, including the previously expected combined-property failure, must now pass. Ask the user if questions arise.
 
 ## Notes
 

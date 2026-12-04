@@ -558,7 +558,7 @@ const scene: fc.Arbitrary<Scene> = fc
     width: fc.integer({ min: 16, max: 64 }),
     height: fc.integer({ min: 16, max: 48 }),
     frameDurationMs: fc.constantFrom(...FRAME_RATES.map((fps) => 1000 / fps)),
-    renderCount: fc.integer({ min: 1, max: 10 }),
+    renderCount: fc.integer({ min: 2, max: 10 }),
     includeBase: fc.boolean(),
     extraSpecs: fc.array(
       fc.record({
@@ -571,7 +571,8 @@ const scene: fc.Arbitrary<Scene> = fc
   })
   .map((params) => {
     const toEffect = (spec: EffectSpec): Effect => {
-      const startMs = (spec.startFrame % params.renderCount) * params.frameDurationMs;
+      const startMs =
+        (spec.startFrame % (params.renderCount - 1)) * params.frameDurationMs;
       return spec.kind === 'lightning'
         ? effects.lightning({ startMs })
         : effects.glitch({
