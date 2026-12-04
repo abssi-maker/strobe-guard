@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "strobe-guard",
+  "version": "1.0.0",
+  "description": "Build browser apps that check visual output against the WCAG 2.3.1 flash limits with a shared compositor, flash meter, flash budget, media checker, and guide.",
+  "author": {
+    "name": "Strobe Guard contributors"
+  },
+  "keywords": [
+    "strobe-guard",
+    "strobe",
+    "flash",
+    "flashing",
+    "wcag",
+    "accessibility",
+    "canvas",
+    "animation",
+    "gif"
+  ]
+}
