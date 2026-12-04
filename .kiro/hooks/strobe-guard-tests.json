@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "strobe-guard-tests",
+      "description": "Run the strobe-guard test suite after each spec task.",
+      "trigger": "PostTaskExec",
+      "action": {
+        "type": "command",
+        "command": "pnpm --filter strobe-guard test"
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "flash-safety-wording",
+      "description": "Check product copy changed this turn against the wording rules in flash-safety.md.",
+      "trigger": "Stop",
+      "action": {
+        "type": "agent",
+        "prompt": "Check any product copy changed in this turn (UI strings, README, docs) against the wording rules in flash-safety.md; list violations, or say none."
+      }
+    }
+  ]
+}

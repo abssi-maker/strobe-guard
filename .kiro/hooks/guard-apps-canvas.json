@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "guard-apps-canvas",
+      "description": "Block writes under apps/ that draw to a canvas directly; flashing must go through compositor.add.",
+      "trigger": "PreToolUse",
+      "matcher": "write",
+      "action": {
+        "type": "command",
+        "command": "scripts/guard-apps.sh"
+      }
+    }
+  ]
+}
