@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Test / tooling output
+coverage/
+*.log
+
+# OS files
+.DS_Store
+
+# NOTE: .kiro/ is intentionally NOT ignored. It must stay trackable.
