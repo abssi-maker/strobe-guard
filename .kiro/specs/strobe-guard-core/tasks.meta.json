@@ -312,6 +312,16 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796382710602
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796387456679
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796387575501
       }
     ],
     "8.2 Create `src/ghost.ts` with a pure internal `buildGhostMessage(report)` and the public `Ghost` class. Produce exactly one sentence and one action, include counters, worst window and area status, and use the wording \"checks against the WCAG 2.3.1 flash limits\". Fail guidance must say to lengthen attack, lower peak, or shorten pulses, never remove content or claim medical harmlessness. Render an open shadow root with `role=\"status\"`, `aria-live=\"polite\"`, `part=\"container\"/\"sentence\"/\"action\"`, `data-strobe-ghost`, and `data-status`; expose the documented CSS custom properties and `::part` hooks. Implement `update()` and `destroy()`.": [
@@ -319,6 +329,16 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796382710634
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796387602804
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796387776744
       }
     ],
     "8.3 Export `Ghost` and `GhostOptions`/`GhostMessage` types from `src/index.ts`.": [
@@ -326,6 +346,16 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796382710676
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796387795300
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796387853309
       }
     ],
     "9.1 Audit `src/index.ts` and `vite.config.ts` so the final runtime surface is exactly `createCompositor`, `effects`, `createMeter`, `checkMedia`, and `Ghost`, with supporting types exported using `type`. Keep all renderers, frame helpers, luminance maths, `FlashMeter`, random, meter engine, and budget internals out of the barrel. Build one browser-compatible ES module plus declarations with no runtime dependencies or network calls.": [
@@ -487,6 +517,25 @@
         "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
         "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
         "timestamp": 1796387417439
+      }
+    ],
+    "8. Add the theme-neutral Ghost guide": [
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796387853460
+      }
+    ],
+    "8.4 Create `tests/ghost.test.ts` using the per-file DOM pragma, with Properties 13 and 14.": [
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796387871843
+      },
+      {
+        "executionId": "1d690c1b-cc8d-4455-959b-aa7d0264388e",
+        "chatSessionId": "sess_9e94efbe-9330-4582-b4c0-49b27007afe6",
+        "timestamp": 1796387969943
       }
     ]
   }

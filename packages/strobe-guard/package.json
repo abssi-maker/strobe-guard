@@ -25,6 +25,7 @@
     "fast-check": "4.11.0",
     "gifenc": "1.0.3",
     "gifuct-js": "2.1.2",
+    "happy-dom": "20.0.11",
     "typescript": "7.0.2",
     "vite": "8.4.1",
     "vitest": "5.1.2"

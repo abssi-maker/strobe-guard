@@ -114,16 +114,16 @@ Requirement 4 is deliberately not implemented by Tasks 1-9. `tests/combined.prop
     - Include a case proving the returned blob itself was re-decoded and verified rather than trusting the slowdown calculation.
     - _Requirements: 6.1, 6.2, 6.3_
 
-- [ ] 8. Add the theme-neutral Ghost guide
-  - [~] 8.1 Add `happy-dom` as a pinned development-only dependency for the Ghost test file's DOM environment; keep the default Vitest environment as Node and keep library imports DOM-safe.
+- [x] 8. Add the theme-neutral Ghost guide
+  - [x] 8.1 Add `happy-dom` as a pinned development-only dependency for the Ghost test file's DOM environment; keep the default Vitest environment as Node and keep library imports DOM-safe.
     - Verify: non-DOM test files still run in Node and importing `src/index.ts` does not touch `document`.
     - _Requirements: 7.5, 9.3_
-  - [~] 8.2 Create `src/ghost.ts` with a pure internal `buildGhostMessage(report)` and the public `Ghost` class. Produce exactly one sentence and one action, include counters, worst window and area status, and use the wording "checks against the WCAG 2.3.1 flash limits". Fail guidance must say to lengthen attack, lower peak, or shorten pulses, never remove content or claim medical harmlessness. Render an open shadow root with `role="status"`, `aria-live="polite"`, `part="container"/"sentence"/"action"`, `data-strobe-ghost`, and `data-status`; expose the documented CSS custom properties and `::part` hooks. Implement `update()` and `destroy()`.
+  - [x] 8.2 Create `src/ghost.ts` with a pure internal `buildGhostMessage(report)` and the public `Ghost` class. Produce exactly one sentence and one action, include counters, worst window and area status, and use the wording "checks against the WCAG 2.3.1 flash limits". Fail guidance must say to lengthen attack, lower peak, or shorten pulses, never remove content or claim medical harmlessness. Render an open shadow root with `role="status"`, `aria-live="polite"`, `part="container"/"sentence"/"action"`, `data-strobe-ghost`, and `data-status`; expose the documented CSS custom properties and `::part` hooks. Implement `update()` and `destroy()`.
     - Verify: latest report wins after repeated updates; no DOM access occurs at module scope; construction without a usable Document throws `GhostEnvironmentError`.
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5_
-  - [~] 8.3 Export `Ghost` and `GhostOptions`/`GhostMessage` types from `src/index.ts`.
+  - [x] 8.3 Export `Ghost` and `GhostOptions`/`GhostMessage` types from `src/index.ts`.
     - _Requirements: 9.1, 9.2_
-  - [ ]* 8.4 Create `tests/ghost.test.ts` using the per-file DOM pragma, with Properties 13 and 14.
+  - [x]* 8.4 Create `tests/ghost.test.ts` using the per-file DOM pragma, with Properties 13 and 14.
     - **Property 13: Ghost messages have one sentence, one action, required wording, and safe guidance.** For arbitrary reports assert the phrase, counters, window and area status are present; wording contains no absolute harmlessness/medical claim; and a failing report with `areaExceeded` directs lengthening attack, lowering peak, or shortening pulses rather than removal.
     - **Validates: Requirements 7.1, 7.2, 7.4**
     - **Property 14: Ghost renders the latest report and exposes styling hooks.** Apply arbitrary report sequences and assert text/action/`data-status` correspond to the last report, while the shadow root exposes all documented parts and CSS custom properties.

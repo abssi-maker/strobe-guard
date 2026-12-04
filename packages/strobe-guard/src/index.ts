@@ -2,3 +2,4 @@ export { createCompositor, type Compositor, type StrobeConfig } from './composit
 export { effects, type Effect, type EffectKind } from './effects';
 export { createMeter, type Meter, type MeterReport, type FlashWindow } from './meter';
 export { checkMedia, type MediaCheckResult } from './media';
+export { Ghost, type GhostOptions, type GhostMessage } from './ghost';
