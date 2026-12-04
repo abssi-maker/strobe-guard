@@ -80,7 +80,7 @@ Requirement 4 is deliberately not implemented by Tasks 1-9. `tests/combined.prop
     - **Validates: Requirements 8.3**
     - _Requirements: 8.1, 8.2, 8.3, 10.3_
 
-- [~] 5. Checkpoint - verify the pre-media baseline
+- [x] 5. Checkpoint - verify the pre-media baseline
   - Run `pnpm typecheck`, `pnpm build`, and the test suite. Every test must pass except `tests/combined.property.test.ts`, whose fixed-seed 4-flash counterexample remains expected. Confirm no budget/softening implementation has been added. Ask the user if questions arise.
 
 - [ ] 6. Add local GIF decoding and media reporting
